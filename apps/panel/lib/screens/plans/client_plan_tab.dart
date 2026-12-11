@@ -315,7 +315,7 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
                         height: 740,
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
+                          color: journalPaper,
                           border: Border.all(
                             color: Theme.of(context).colorScheme.outlineVariant,
                             width: 2,
@@ -329,7 +329,7 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
                               constraints.maxHeight.clamp(0, 740).toDouble(),
                             ),
                           ),
-                          child: mobile,
+                          child: Theme(data: buildClientTheme(), child: mobile),
                         ),
                       ),
                     );
