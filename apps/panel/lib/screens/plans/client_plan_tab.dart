@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'diet_editor.dart';
 import 'draft_editor.dart';
+import 'draft_exit.dart';
 import 'routine_editor.dart';
 
 final _routineVersions = StreamProvider.autoDispose
@@ -232,12 +233,14 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
     final clientId = widget.profile.id;
     final kind = widget.kind;
     final serialize = widget.serialize;
+    final exitGuard = ref.read(draftExitGuardProvider);
     final published = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => DraftEditor<T>(
           label: widget.label,
           initial: initial,
+          exitGuard: exitGuard,
           validate: widget.validate,
           editor: widget.editor,
           preview: (value) => _preview(value, '${widget.label} · Borrador'),

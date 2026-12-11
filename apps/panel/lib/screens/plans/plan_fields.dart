@@ -1,6 +1,8 @@
 import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'draft_exit.dart';
+
 typedef _FieldBuilder = Widget Function(ValueChanged<Object?> onChanged);
 
 class PlanField {
@@ -86,22 +88,32 @@ Future<T?> editFields<T>(
   String title,
   List<PlanField> fields,
   T Function(PlanValues) apply,
-) => showDialog<T>(
-  context: context,
-  barrierDismissible: false,
-  builder: (_) => _FieldDialog(title: title, fields: fields, apply: apply),
-);
+) {
+  final exitGuard = DraftExitScope.of(context);
+  return showDialog<T>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _FieldDialog(
+      title: title,
+      fields: fields,
+      apply: apply,
+      exitGuard: exitGuard,
+    ),
+  );
+}
 
 class _FieldDialog<T> extends StatefulWidget {
   const _FieldDialog({
     required this.title,
     required this.fields,
     required this.apply,
+    required this.exitGuard,
   });
 
   final String title;
   final List<PlanField> fields;
   final T Function(PlanValues) apply;
+  final DraftExitGuard? exitGuard;
 
   @override
   State<_FieldDialog<T>> createState() => _FieldDialogState<T>();
@@ -114,6 +126,22 @@ class _FieldDialogState<T> extends State<_FieldDialog<T>> {
   String? _error;
 
   bool get _dirty => widget.fields.any((f) => _values[f.label] != f.initial);
+
+  bool _hasChanges() => _dirty;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.exitGuard?.hasFieldChanges = _hasChanges;
+  }
+
+  @override
+  void dispose() {
+    if (widget.exitGuard?.hasFieldChanges == _hasChanges) {
+      widget.exitGuard!.hasFieldChanges = null;
+    }
+    super.dispose();
+  }
 
   Future<void> _cancel() async {
     if (_dirty && !await confirmDiscard(context)) return;

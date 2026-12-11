@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'draft_exit.dart';
+import 'page_unload.dart';
 import 'plan_fields.dart';
 
 /// Edición de un borrador de rutina o dieta.
@@ -13,6 +15,7 @@ class DraftEditor<T> extends StatefulWidget {
     required this.publish,
     required this.editor,
     required this.preview,
+    this.exitGuard,
   });
 
   final String label;
@@ -22,6 +25,7 @@ class DraftEditor<T> extends StatefulWidget {
   final Future<void> Function(T) publish;
   final Widget Function(T, ValueChanged<T>) editor;
   final ValueChanged<T> preview;
+  final DraftExitGuard? exitGuard;
 
   @override
   State<DraftEditor<T>> createState() => _DraftEditorState<T>();
@@ -31,14 +35,45 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
   late T _value = widget.initial;
   bool _dirty = false;
   bool _busy = false;
-  bool _confirmingClose = false;
+  Future<bool>? _exitDecision;
   String? _message;
+  late final void Function() _stopListening;
+
+  bool get _hasChanges =>
+      _dirty || widget.exitGuard?.hasFieldChanges?.call() == true;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.exitGuard?.confirmExit = _mayClose;
+    _stopListening = listenForPageUnload(() => _hasChanges);
+  }
+
+  @override
+  void dispose() {
+    _stopListening();
+    if (widget.exitGuard?.confirmExit == _mayClose) {
+      widget.exitGuard!.confirmExit = null;
+    }
+    super.dispose();
+  }
+
+  Future<bool> _mayClose() async {
+    if (_busy || !mounted) return false;
+    if (!_hasChanges) return true;
+    final pending = _exitDecision;
+    if (pending != null) return pending;
+    final decision = _exitDecision = confirmDiscard(context);
+    try {
+      return await decision;
+    } finally {
+      _exitDecision = null;
+    }
+  }
 
   Future<void> _close() async {
-    if (_busy || _confirmingClose) return;
-    _confirmingClose = true;
-    final canLeave = !_dirty || await confirmDiscard(context);
-    _confirmingClose = false;
+    if (_exitDecision != null) return;
+    final canLeave = await _mayClose();
     if (canLeave && mounted) Navigator.of(context).pop(false);
   }
 
@@ -171,13 +206,18 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1000),
-                    child: widget.editor(
-                      _value,
-                      (value) => setState(() {
-                        _value = value;
-                        _dirty = true;
-                        _message = null;
-                      }),
+                    child: DraftExitScope(
+                      guard: widget.exitGuard,
+                      child: Builder(
+                        builder: (_) => widget.editor(
+                          _value,
+                          (value) => setState(() {
+                            _value = value;
+                            _dirty = true;
+                            _message = null;
+                          }),
+                        ),
+                      ),
                     ),
                   ),
                 ),

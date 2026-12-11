@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/client_detail_page.dart';
 import 'screens/clients_page.dart';
 import 'screens/login_page.dart';
+import 'screens/plans/draft_exit.dart';
 
 /// Rutas del panel:
 ///   /entrar          inicio de sesión
@@ -34,6 +35,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         routes: [
           GoRoute(
             path: 'clientes/:id',
+            onExit: (_, _) => ref.read(sessionProvider).value == null
+                ? true
+                : ref.read(draftExitGuardProvider).mayLeave(),
             builder: (_, state) =>
                 ClientDetailPage(clientId: state.pathParameters['id']!),
           ),
