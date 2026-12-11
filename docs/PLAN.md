@@ -55,6 +55,10 @@ El formulario toma como referencia las columnas de tu hoja de revisiones y las l
 | **Satisfacción con el servicio** | Campo de texto breve para conservar el mismo tipo de respuesta que en la hoja. |
 | **Comentarios** | Texto libre para contar cómo ha ido la semana. |
 
+### Fotos de progreso
+
+Cada control admite hasta cuatro fotos opcionales, una por pose (frente, perfil, espalda y otra). El cliente puede tomarlas con la cámara o elegirlas de la galería. Puede añadirlas, sustituirlas o quitarlas hasta que el entrenador marque el control como revisado. El entrenador las ve en la ficha del cliente y puede compararlas con las de otra semana, lado a lado y por pose.
+
 ### Del peso diario a la media semanal
 
 Una casilla por día, de lunes a domingo, con kg y coma decimal. Guardar un único valor por cliente y fecha local. La media se calcula solo con entradas válidas, se muestra a un decimal e indica cuántos días se pesó el cliente. Si no hay entradas, se muestra «Sin datos». Un día o una semana se puede marcar como vacaciones: no cuenta en la media y la semana muestra «Vacaciones».
@@ -106,24 +110,28 @@ La cuenta cliente solo lee su propio plan y registra sus series, peso, pasos y c
 
 Todas las pruebas usan datos ficticios, en el proyecto de Firebase de desarrollo. Los controles contienen datos de salud (peso, lesiones, sueño, estrés): antes del piloto real, recoger el consentimiento explícito de cada cliente y definir acceso de soporte, copias, exportación y borrado de cuenta y datos. Incluir en la app un acceso para solicitar el borrado. Determinar quién administra el servicio, quién decide cómo se tratan los datos de los clientes y si el mantenimiento implica un encargo de tratamiento.
 
+Las fotos del cuerpo son datos especialmente delicados. Antes del piloto, el consentimiento explícito debe mencionar las fotos de progreso. Las fotos se borran junto con la cuenta y se consultan mediante acceso autenticado, sin enlaces públicos.
+
 *Referencias: acceso con correo y contraseña · permisos de Firestore · AEPD y roles de tratamiento.*
 
 ## Desarrollo y propuesta de venta
 
-Estimación de 6 semanas y 112-158 horas para el desarrollo, la beta y el envío a revisión. Las cuentas de desarrollador de Apple y Google ya están abiertas; el plazo de publicación depende de las revisiones de las tiendas.
+Estimación de 6 semanas y 120-170 horas para el desarrollo, la beta y el envío a revisión. Las cuentas de desarrollador de Apple y Google ya están abiertas; el plazo de publicación depende de las revisiones de las tiendas.
 
 | Semana | Trabajo | Entrega |
 |---|---|---|
 | **1** · 17-23 h | Diseñar la app y el panel. Configurar el proyecto, permisos e invitaciones. Preparar los datos ficticios de prueba. | Inicio de sesión y acceso según el perfil. |
 | **2** · 21-31 h | Crear el panel de ordenador y sus editores de rutina (con calendario semanal e indicaciones generales) y de dieta (con suplementación y recomendaciones). | Publicar un plan distinto por cliente. |
 | **3** · 24-34 h | Construir la app cliente: sesión del día, cargas, pesajes, pasos, cardio y guardado sin conexión. | Entrenos y pesajes desde la app. |
-| **4** · 18-25 h | Implementar control semanal con sus estados, semanas de vacaciones, respuestas del entrenador, gráficas y exportación. | Seguimiento entre app y panel. |
+| **4** · 26-37 h | Implementar control semanal con sus estados, fotos de progreso, semanas de vacaciones, respuestas del entrenador, gráficas y exportación. | Seguimiento entre app y panel. |
 | **5** · 18-25 h | Probar iPhone, Android y ordenador. Validar accesos, guardado sin red y publicación. | Beta con el entrenador y dos clientes, con datos ficticios. |
 | **6** · 14-20 h | Corregir la beta, preparar firma, capturas, fichas de privacidad y accesos de revisión. | Envío a App Store y Google Play. |
 
 ### Pruebas que condicionan la entrega
 
 Comprobar el aislamiento de clientes, la activación de cuentas, la publicación del panel a la app y la recuperación de una sesión sin red. Una semana sin pesajes muestra «Sin datos» en la media; una semana de vacaciones no cuenta en la media; un control no enviado aparece como pendiente en el panel.
+
+Las pruebas de fotos usan únicamente imágenes inventadas y generadas por código.
 
 ### Distribución y venta
 

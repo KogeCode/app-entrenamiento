@@ -37,6 +37,11 @@ debajo cualquier decisión tomada.
 ## Semana 4 · Control semanal y seguimiento
 
 - [ ] Formulario del control (catálogo de `coaches/{id}.checkInFields` o `defaultCheckInFields`), editable hasta revisado
+- [ ] Fotos de progreso opcionales en el control. Captura desde cámara o galería, con reescalado a un máximo de 1600 px en el lado largo, JPEG al 80 % y sin metadatos EXIF ni GPS
+- [ ] Reintentar las subidas pendientes al recuperar la conexión
+- [ ] Reglas de Storage para las fotos, con tests en el emulador de Storage y únicamente imágenes inventadas generadas por código
+- [ ] Vista de fotos en la ficha del panel y comparación de dos semanas lado a lado por pose
+- [ ] Cloud Function que borre las fotos al borrar la cuenta
 - [ ] Gráficas de peso medio y pasos en app y panel
 - [ ] Exportar CSV de la ficha desde el panel
 - [ ] Notificaciones (opcional): control pendiente, feedback nuevo
@@ -51,7 +56,7 @@ debajo cualquier decisión tomada.
 
 - [ ] Iconos, nombre comercial, capturas, fichas de privacidad (datos de salud), acceso de revisión para Apple y Google
 - [ ] Acceso para solicitar el borrado de la cuenta desde la app
-- [ ] Consentimiento explícito para datos de salud y documento de tratamiento de datos antes del piloto real
+- [ ] Consentimiento explícito que mencione los datos de salud y las fotos de progreso, y documento de tratamiento de datos antes del piloto real
 
 ## Decisiones
 

@@ -42,6 +42,32 @@ Los clientes, con la función `inviteClient`.
 | `checkIns/{yyyy-MM-dd}` | lunes de la semana | `answers`, `status`, `blockWeek`, `sleepHours`, `satisfaction`, `comments`, `submittedAt`, `reviewedAt` | Cliente (hasta revisado); entrenador solo `status → reviewed` | Cliente y entrenador |
 | `feedback/{yyyy-MM-dd}` | lunes de la semana | `message`, `publishedBy`, `publishedAt` | Entrenador | Cliente y entrenador |
 
+## Fotos de progreso del control semanal (semana 4)
+
+Los JPEG se guardarán en Cloud Storage en
+`clients/{clientId}/checkIns/{yyyy-MM-dd}/{photoId}.jpg`. La fecha es el
+lunes de la semana del control, igual que en Firestore.
+
+El documento `clients/{clientId}/checkIns/{yyyy-MM-dd}` tendrá un campo
+opcional `photos: [{id, pose, path, width, height, takenAt}]`. Contendrá
+hasta cuatro entradas, una por pose (`frente`, `perfil`, `espalda`,
+`otra`). `id` es el `photoId`, `path` es la ruta del objeto,
+`width` y `height` son dimensiones en píxeles y `takenAt` es un timestamp.
+
+Las reglas de Storage de la semana 4 permitirán:
+
+- **Lectura** al propio cliente y a su entrenador. El vínculo se comprueba
+  con `firestore.get` en la ficha `clients/{clientId}`.
+- **Subida, sustitución y borrado** solo al cliente propietario activo y
+  mientras el control de Firestore no esté revisado. Las subidas y
+  sustituciones deben declarar `image/jpeg` y pesar menos de 3 MB.
+
+La app y el panel leerán las imágenes con el SDK autenticado mediante
+`getData()`, sin `getDownloadURL()` ni enlaces públicos. La configuración
+inicial de [Storage](../firebase/storage.rules) deniega todas las operaciones
+del cliente. Se probará en el emulador de Storage (puerto 9199) con imágenes
+inventadas generadas por código.
+
 ## Reglas clave (todas probadas)
 
 - Un cliente solo accede a su ficha y subcolecciones, y deja de hacerlo al
