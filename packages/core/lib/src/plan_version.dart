@@ -74,3 +74,29 @@ class PlanVersion<T> {
   /// Versión de la que se duplicó este borrador.
   final String? basedOn;
 }
+
+/// Identifica la publicación vigente observada al revisar un aviso.
+typedef PlanPublicationStamp = ({String? versionId, DateTime? publishedAt});
+
+bool isStalePlanDraft({
+  required String? basedOn,
+  required DateTime? createdAt,
+  required PlanPublicationStamp active,
+}) =>
+    basedOn != active.versionId ||
+    (createdAt != null && (active.publishedAt?.isAfter(createdAt) ?? false));
+
+/// Pide al editor confirmar una publicación vigente concreta.
+class StalePlanPublication implements Exception {
+  const StalePlanPublication({
+    required this.active,
+    required this.basedOn,
+    required this.baseNumber,
+    required this.activeNumber,
+  });
+
+  final PlanPublicationStamp active;
+  final String? basedOn;
+  final int? baseNumber;
+  final int? activeNumber;
+}

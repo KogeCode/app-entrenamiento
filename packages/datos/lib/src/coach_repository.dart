@@ -53,6 +53,24 @@ class CoachRepository {
         'archived': archived,
       });
 
+  /// Historial de un plan de un cliente del entrenador, incluidos borradores.
+  Stream<List<PlanVersion<T>>> watchVersions<T>(
+    String clientId,
+    PlanKind kind,
+    T Function(Map<String, Object?>) parse,
+  ) => _db
+      .collection('clients')
+      .doc(clientId)
+      .collection(kind.collection)
+      .orderBy('number', descending: true)
+      .snapshots()
+      .map(
+        (query) => [
+          for (final doc in query.docs)
+            PlanVersion.fromJson(doc.id, kind, docData(doc), parse),
+        ],
+      );
+
   /// Duplica una versión (o crea una vacía) como borrador editable.
   Future<String> createDraft({
     required String clientId,
@@ -95,25 +113,99 @@ class CoachRepository {
       .doc(versionId)
       .update({'content': content});
 
-  /// Publica el borrador y lo convierte en la versión vigente en una sola
-  /// escritura atómica (las reglas exigen ambas cosas a la vez).
+  /// Comprueba la versión vigente antes de guardar por primera vez un
+  /// borrador que se va a publicar. [publish] confirma de nuevo al escribir.
+  Future<void> checkNewDraftPublication({
+    required String clientId,
+    required PlanKind kind,
+    required String? basedOn,
+    PlanPublicationStamp? confirmedActive,
+  }) async {
+    final client = _db.collection('clients').doc(clientId);
+    final conflict = await _db.runTransaction(
+      (transaction) => _checkPublication(
+        transaction,
+        client,
+        kind,
+        basedOn: basedOn,
+        createdAt: null,
+        confirmedActive: confirmedActive,
+      ),
+    );
+    if (conflict != null) throw conflict;
+  }
+
+  /// Publica en una sola transacción el contenido validado y el puntero.
+  /// Si cambia la versión vigente tras el aviso, se exige confirmarla otra vez.
   Future<void> publish({
     required String clientId,
     required PlanKind kind,
     required String versionId,
-  }) {
+    Map<String, Object?>? content,
+    PlanPublicationStamp? confirmedActive,
+  }) async {
     final client = _db.collection('clients').doc(clientId);
-    final batch = _db.batch()
-      ..update(client.collection(kind.collection).doc(versionId), {
+    final version = client.collection(kind.collection).doc(versionId);
+    final conflict = await _db.runTransaction((transaction) async {
+      final draft = docData(await transaction.get(version));
+      final conflict = await _checkPublication(
+        transaction,
+        client,
+        kind,
+        basedOn: draft['basedOn'] as String?,
+        createdAt: draft['createdAt'] as DateTime?,
+        confirmedActive: confirmedActive,
+      );
+      if (conflict != null) return conflict;
+      transaction.update(version, {
+        'content': ?content,
         'status': VersionStatus.published.name,
         'publishedAt': FieldValue.serverTimestamp(),
         'publishedBy': _auth.currentUser!.uid,
-      })
-      ..update(client, {
+      });
+      transaction.update(client, {
         kind.activeField: versionId,
         kind.publishedAtField: FieldValue.serverTimestamp(),
       });
-    return batch.commit();
+      return null;
+    });
+    if (conflict != null) throw conflict;
+  }
+
+  Future<StalePlanPublication?> _checkPublication(
+    Transaction transaction,
+    DocumentReference<Map<String, dynamic>> client,
+    PlanKind kind, {
+    required String? basedOn,
+    required DateTime? createdAt,
+    required PlanPublicationStamp? confirmedActive,
+  }) async {
+    final data = docData(await transaction.get(client));
+    final active = (
+      versionId: data[kind.activeField] as String?,
+      publishedAt: data[kind.publishedAtField] as DateTime?,
+    );
+    if (active == confirmedActive ||
+        !isStalePlanDraft(
+          basedOn: basedOn,
+          createdAt: createdAt,
+          active: active,
+        )) {
+      return null;
+    }
+    final versions = client.collection(kind.collection);
+    Future<int?> number(String? id) async => id == null
+        ? null
+        : (await transaction.get(versions.doc(id))).data()?['number'] as int?;
+    final baseNumber = await number(basedOn);
+    return StalePlanPublication(
+      active: active,
+      basedOn: basedOn,
+      baseNumber: baseNumber,
+      activeNumber: active.versionId == basedOn
+          ? baseNumber
+          : await number(active.versionId),
+    );
   }
 
   Future<void> markCheckInReviewed(String clientId, LocalDate weekStart) => _db

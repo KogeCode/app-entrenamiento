@@ -12,9 +12,16 @@ class IntRange {
 
   /// Acepta `"6-9"`, `"6–9"` o `"8"`.
   factory IntRange.parse(String text) {
-    final parts = text.split(RegExp(r'\s*[-–]\s*'));
-    final min = int.parse(parts.first.trim());
-    final max = parts.length > 1 ? int.parse(parts[1].trim()) : min;
+    final match = RegExp(r'^(\d+)(?:\s*[-–]\s*(\d+))?$')
+        .firstMatch(text.trim());
+    if (match == null) {
+      throw FormatException('Introduce un rango como 6-9 o un valor fijo.');
+    }
+    final min = int.tryParse(match[1]!);
+    final max = int.tryParse(match[2] ?? match[1]!);
+    if (min == null || max == null || min > max) {
+      throw FormatException('El rango debe ir de menor a mayor.');
+    }
     return IntRange(min, max);
   }
 
@@ -109,7 +116,9 @@ class RestPrescription {
 
   String get display {
     if (label != null) return label!;
-    if (seconds == null) return 'El que necesites';
+    if (seconds == null) {
+      return betweenSides ? 'Entre lados' : 'El que necesites';
+    }
     return '~${seconds}s${betweenSides ? ' entre lados' : ''}';
   }
 
@@ -217,6 +226,16 @@ class ExerciseSlot {
     'unilateral': unilateral,
     'exerciseKey': exerciseKey,
   });
+}
+
+/// Ordena por letra y conserva el orden anterior para una misma letra.
+List<ExerciseSlot> orderExerciseSlots(List<ExerciseSlot> exercises) {
+  final indexed = exercises.indexed.toList()
+    ..sort((a, b) {
+      final order = a.$2.order.compareTo(b.$2.order);
+      return order == 0 ? a.$1.compareTo(b.$1) : order;
+    });
+  return [for (final (_, exercise) in indexed) exercise];
 }
 
 /// Normaliza nombre + variante para agrupar el historial de un ejercicio.
@@ -379,12 +398,51 @@ class Routine {
     return start.weekStart.daysUntil(date) ~/ 7 + 1;
   }
 
+  /// Conserva el calendario existente y deja en descanso los días de las
+  /// sesiones eliminadas.
+  Routine withSessions(List<WorkoutSession> sessions) {
+    final ids = {for (final session in sessions) session.id};
+    return Routine(
+      title: title,
+      sessions: sessions,
+      schedule: {
+        for (final entry in schedule.entries)
+          entry.key: ids.contains(entry.value) ? entry.value : null,
+      },
+      startDate: startDate,
+      objective: objective,
+      goals: goals,
+      cardio: cardio,
+      dailyStepsTarget: dailyStepsTarget,
+      guidance: guidance,
+    );
+  }
+
+  /// Copia la pauta para asignar el inicio del bloque en la ficha destino.
+  Routine copyForClient() => Routine(
+    title: title,
+    sessions: sessions,
+    schedule: schedule,
+    objective: objective,
+    goals: goals,
+    cardio: cardio,
+    dailyStepsTarget: dailyStepsTarget,
+    guidance: guidance,
+  );
+
   /// Comprueba la coherencia antes de publicar. Devuelve los problemas
   /// encontrados; lista vacía = publicable.
   List<String> validate() {
     final problems = <String>[];
+    if (title.trim().isEmpty) problems.add('Falta el título de la rutina.');
+    if (startDate == null) {
+      problems.add('Indica la fecha de inicio del bloque.');
+    }
+    if (sessions.isEmpty) problems.add('Añade al menos una sesión.');
     final ids = <String>{};
     for (final s in sessions) {
+      if (s.name.trim().isEmpty) problems.add('Hay una sesión sin nombre.');
+      if (s.exercises.isEmpty) problems.add('${s.name}: sin ejercicios.');
       if (!ids.add(s.id)) problems.add('Sesión duplicada: ${s.id}');
       final slotIds = <String>{};
       for (final e in s.exercises) {

@@ -49,9 +49,22 @@ Los clientes, con la función `inviteClient`.
 - Un entrenador solo accede a fichas con su `coachId`; la lista de clientes
   exige filtrar por `coachId`.
 - **Publicación atómica**: una versión pasa de `draft` a `published` solo si,
-  en el mismo batch, la ficha apunta a ella (`active*VersionId`) con fecha del
+  en la misma operación atómica, la ficha apunta a ella (`active*VersionId`) con fecha del
   servidor; y la ficha solo puede apuntar a una versión publicada. Una versión
   publicada es inmutable. Ver `CoachRepository.publish`.
+- **Historial del entrenador**: se recorren las versiones de un cliente por
+  `number` descendente, incluidos los borradores. La consulta sin filtro de
+  estado solo está autorizada para el entrenador responsable.
+- **Copiar una pauta**: el panel lee la versión publicada indicada en la ficha
+  del cliente origen, dentro de los clientes del mismo entrenador. Crea un
+  borrador en la ficha destino al guardar o publicar por primera vez. La
+  copia de una rutina requiere asignar la fecha de inicio del nuevo bloque.
+  `basedOn` identifica una versión anterior de esa misma ficha y tipo.
+- **Contenido validado y versión vigente**: la transacción lee el borrador y la
+  ficha antes de guardar la pauta validada, el estado, el autor, la fecha y
+  el puntero. Si el origen del borrador difiere del puntero o la publicación
+  vigente es posterior al borrador, el panel pide confirmación explícita de
+  esa publicación concreta antes de reintentar.
 - Los registros llevan `updatedAt == request.time` (hora del servidor) y se
   validan tipos y rangos (peso 25-350 kg, reps 0-200…).
 - Firestore no recorre IDs en orden descendente: las consultas por fecha usan

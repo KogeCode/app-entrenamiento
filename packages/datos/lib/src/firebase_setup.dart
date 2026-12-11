@@ -43,7 +43,10 @@ Future<void> initFirebase({FirebaseOptions? options}) async {
       projectId: demoProjectId,
     );
   }
+  // FlutterFire usa demoProjectId como nombre si no se indica uno. Los
+  // repositorios deben encontrar la instancia predeterminada también en demo.
   await Firebase.initializeApp(
+    name: options == null ? defaultFirebaseAppName : null,
     options: options,
     demoProjectId: options == null ? demoProjectId : null,
   );

@@ -19,12 +19,12 @@ debajo cualquier decisión tomada.
 
 ## Semana 2 · Panel: editores y publicación
 
-- [ ] Editor de rutina: sesiones, ejercicios (orden, variante, series de aproximación, grupos de series efectivas, descanso, RIR por semana, unidad de carga, unilateral, notas), calendario semanal, cardio, pasos e indicaciones generales
-- [ ] Editor de dieta: comidas, grupos de alternativas, cantidades, macros y kcal declaradas por tipo de día, suplementación por momento, agua, sal y recomendaciones
-- [ ] Borradores: duplicar la versión vigente (`CoachRepository.createDraft`), guardar (`updateDraft`), validar (`Routine.validate`) y publicar (`publish`)
-- [ ] Previsualización «como en el móvil» reutilizando los widgets de la app del cliente (moverlos a `packages/ui`)
-- [ ] Copiar la estructura de rutina/dieta de un cliente a otro
-- [ ] Historial de versiones por cliente
+- [x] Editor de rutina: sesiones, ejercicios (orden, variante, series de aproximación, grupos de series efectivas, descanso, RIR por semana, unidad de carga, unilateral, notas), calendario semanal, cardio, pasos e indicaciones generales
+- [x] Editor de dieta: comidas, grupos de alternativas, cantidades, macros y kcal declaradas por tipo de día, suplementación por momento, agua, sal y recomendaciones
+- [x] Borradores: duplicar la versión vigente (`CoachRepository.createDraft`), guardar (`updateDraft`), validar (`Routine.validate`) y publicar (`publish`)
+- [x] Previsualización «como en el móvil» reutilizando los widgets de la app del cliente (moverlos a `packages/ui`)
+- [x] Copiar la estructura de rutina/dieta de un cliente a otro
+- [x] Historial de versiones por cliente
 
 ## Semana 3 · App del cliente: entreno y sin conexión
 
@@ -59,3 +59,22 @@ debajo cualquier decisión tomada.
 - **Correo de activación**: se usa el correo de restablecimiento de contraseña de Firebase Auth (sin servidor de correo propio). Si se quiere un correo con marca, añadir la extensión «Trigger Email» y generar el enlace en `inviteClient`.
 - **Panel web**: se compila con `--no-web-resources-cdn` para no depender del CDN de CanvasKit.
 - **Datos reales**: nunca en el repositorio ni en pruebas. Solo en el proyecto `prod`, tras el consentimiento.
+
+- **Borradores de la semana 2**: «Editar» reabre un borrador existente o parte
+  de la versión vigente o de un plan vacío. El primer guardado o publicación
+  crea la versión. La publicación guarda el contenido validado y confirma
+  explícitamente cualquier cambio de versión vigente desde el origen del
+  borrador. Los IDs no dependen del nombre ni de la posición.
+- **Copiar entre clientes**: el origen es la versión vigente del mismo
+  entrenador. El destino recibe el contenido en un borrador independiente,
+  que requiere fijar la fecha de inicio del bloque si es una rutina.
+- **Campos de pauta**: los grupos de series se introducen como «1 x 6-9 ·
+  2 x 9-12». Los cambios de RIR se introducen como «1: 1 · 3: 0» (semana
+  del bloque y RIR). La dieta conserva las kcal declaradas y usa el cálculo
+  de los macros como referencia.
+- **Vista móvil**: el panel reutiliza los widgets de la app del cliente y
+  el calendario vigente para seleccionar el tipo de dieta inicial.
+
+- **Arranque de la app con el seed**: FlutterFire inicializa el proyecto de
+  demo como instancia predeterminada. El manifiesto de depuración de Android
+  admite HTTP para conectarse a los emuladores locales.
