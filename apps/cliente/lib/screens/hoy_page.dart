@@ -1,9 +1,10 @@
 import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
+import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:entrenamiento_ui/entrenamiento_ui.dart';
+import 'journal_art.dart';
 
 /// Resumen del día: sesión que toca, dieta del día, peso y control semanal.
 class HoyPage extends ConsumerWidget {
@@ -16,8 +17,10 @@ class HoyPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
     final profile = ref.watch(clientProfileProvider(clientId)).value;
-    final routine = ref.watch(activeRoutineProvider(clientId)).value?.content;
-    final diet = ref.watch(activeDietProvider(clientId)).value?.content;
+    final routineValue = ref.watch(activeRoutineProvider(clientId));
+    final dietValue = ref.watch(activeDietProvider(clientId));
+    final routine = routineValue.value?.content;
+    final diet = dietValue.value?.content;
     final logs = ref.watch(recentDailyLogsProvider(clientId)).value ?? const [];
     final checkIns = ref.watch(checkInsProvider(clientId)).value ?? const [];
     final theme = Theme.of(context);
@@ -33,110 +36,130 @@ class HoyPage extends ConsumerWidget {
     final lastWeek = checkIns
         .where((c) => c.weekStart == lastWeekStart)
         .firstOrNull;
+    final isTraining = session != null;
+    final day = diet?.forType(isTraining ? DayType.training : DayType.rest);
 
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 6, 20, 26),
       children: [
-        Text(
-          longDate(today.weekday, today.day, today.month),
-          style: theme.textTheme.headlineSmall,
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 12,
+          runSpacing: 4,
+          children: [
+            Text(
+              longDate(today.weekday, today.day, today.month),
+              style: theme.textTheme.titleMedium,
+            ),
+            if (blockWeek != null)
+              Text(
+                'Semana $blockWeek del bloque',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.primary,
+                ),
+              ),
+          ],
         ),
-        if (blockWeek != null)
-          Text(
-            'Semana $blockWeek del bloque',
-            style: theme.textTheme.bodyMedium,
-          ),
-        const SizedBox(height: 16),
-        SectionCard(
-          title: 'Entreno',
-          trailing: session == null
-              ? null
-              : TextButton(
+        const SizedBox(height: 17),
+        JournalCover(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Tu entreno de hoy',
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: const Color(0xFFFFCFBD),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                session?.name ??
+                    (routine == null ? 'Tu rutina' : 'Día de descanso'),
+                style: journalDisplay(39).copyWith(color: Colors.white),
+              ),
+              const SizedBox(height: 9),
+              Text(
+                session != null
+                    ? '${session.exercises.length} ejercicios'
+                    : routine != null
+                    ? 'Hoy es día de descanso.'
+                    : routineValue.isLoading
+                    ? 'Cargando tu rutina…'
+                    : routineValue.hasError
+                    ? 'No se ha podido cargar tu rutina.'
+                    : 'Aún no tienes rutina publicada.',
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: const Color(0xFFFFF1E8),
+                ),
+              ),
+              if (session != null) ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
                   onPressed: () => onNavigate(1),
-                  child: const Text('Ver sesión'),
+                  icon: const Icon(Icons.arrow_forward_rounded, size: 19),
+                  label: const Text('Ver sesión'),
                 ),
-          child: routine == null
-              ? const Text('Aún no tienes rutina publicada.')
-              : Text(
-                  session == null
-                      ? 'Hoy es día de descanso.'
-                      : '${session.name} · ${session.exercises.length} ejercicios',
-                  style: theme.textTheme.titleLarge,
-                ),
+              ],
+            ],
+          ),
         ),
-        const SizedBox(height: 12),
-        SectionCard(
+        if (routine != null) ...[
+          const SizedBox(height: 19),
+          _TrainingWeek(today: today, routine: routine),
+        ],
+        const SizedBox(height: 22),
+        Text('Pauta y seguimiento', style: theme.textTheme.titleLarge),
+        const SizedBox(height: 7),
+        _JournalRow(
+          icon: Icons.restaurant_menu_rounded,
           title: 'Dieta',
-          trailing: diet == null
-              ? null
-              : TextButton(
-                  onPressed: () => onNavigate(2),
-                  child: const Text('Ver pauta'),
-                ),
-          child: diet == null
-              ? const Text('Aún no tienes dieta publicada.')
-              : Builder(
-                  builder: (context) {
-                    final isTraining = routine?.isTrainingDay(today) ?? false;
-                    final day = diet.forType(
-                      isTraining ? DayType.training : DayType.rest,
-                    );
-                    return Text(
-                      '${isTraining ? 'Día de entreno' : 'Día de descanso'} · ${thousands(day.kcal)} kcal',
-                      style: theme.textTheme.titleLarge,
-                    );
-                  },
-                ),
+          details: [
+            if (day != null)
+              '${isTraining ? 'Día de entreno' : 'Día de descanso'} · ${thousands(day.kcal)} kcal'
+            else if (dietValue.isLoading)
+              'Cargando tu dieta…'
+            else if (dietValue.hasError)
+              'No se ha podido cargar tu dieta.'
+            else
+              'Aún no tienes dieta publicada.',
+          ],
+          action: day == null ? null : 'Ver pauta',
+          onPressed: day == null ? null : () => onNavigate(2),
         ),
-        const SizedBox(height: 12),
-        SectionCard(
+        _JournalRow(
+          icon: Icons.monitor_weight_outlined,
           title: 'Peso',
-          trailing: TextButton(
-            onPressed: () => onNavigate(3),
-            child: Text(todayLog?.weightKg == null ? 'Anotar' : 'Corregir'),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                todayLog?.vacation == true
-                    ? 'Hoy: vacaciones'
-                    : todayLog?.weightKg == null
-                    ? 'Hoy: sin anotar'
-                    : 'Hoy: ${todayLog!.weightKg!.toStringAsFixed(1).replaceAll('.', ',')} kg',
-                style: theme.textTheme.titleLarge,
-              ),
-              Text('Media de la semana: ${week.averageLabel}'),
-              if (routine?.dailyStepsTarget != null)
-                Text(
-                  'Pasos: ${week.averageSteps == null ? 'sin datos' : thousands(week.averageSteps!)} '
-                  'de ${thousands(routine!.dailyStepsTarget!)} al día',
-                ),
-            ],
-          ),
+          details: [
+            if (todayLog?.vacation == true)
+              'Hoy: vacaciones'
+            else if (todayLog?.weightKg == null)
+              'Hoy: sin anotar'
+            else
+              'Hoy: ${todayLog!.weightKg!.toStringAsFixed(1).replaceAll('.', ',')} kg',
+            'Media de la semana: ${week.averageLabel}',
+            if (routine?.dailyStepsTarget != null)
+              'Pasos: ${week.averageSteps == null ? 'sin datos' : thousands(week.averageSteps!)} de ${thousands(routine!.dailyStepsTarget!)} al día',
+          ],
+          action: todayLog?.weightKg == null ? 'Anotar' : 'Corregir',
+          onPressed: () => onNavigate(3),
         ),
-        const SizedBox(height: 12),
-        SectionCard(
+        _JournalRow(
+          icon: Icons.fact_check_outlined,
           title: 'Control semanal',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Esta semana: ${_stateLabel(checkInStateFor(today.weekStart, thisWeek, today))}',
-              ),
-              Text(
-                'Semana pasada: ${_stateLabel(checkInStateFor(lastWeekStart, lastWeek, today, vacationWeek: WeekSummary.compute(lastWeekStart, logs).isVacation))}',
-              ),
-            ],
-          ),
+          details: [
+            'Esta semana: ${_stateLabel(checkInStateFor(today.weekStart, thisWeek, today))}',
+            'Semana pasada: ${_stateLabel(checkInStateFor(lastWeekStart, lastWeek, today, vacationWeek: WeekSummary.compute(lastWeekStart, logs).isVacation))}',
+          ],
         ),
-        const SizedBox(height: 16),
-        if (profile?.lastPlanPublishedAt != null)
+        if (profile?.lastPlanPublishedAt case final published?) ...[
+          const SizedBox(height: 14),
           Text(
-            'Plan actualizado el ${shortDate(profile!.lastPlanPublishedAt!.toLocal())}',
+            'Plan actualizado el ${shortDate(published.toLocal())}',
             style: theme.textTheme.bodySmall,
-            textAlign: TextAlign.center,
           ),
+        ],
       ],
     );
   }
@@ -148,4 +171,132 @@ class HoyPage extends ConsumerWidget {
     CheckInState.missed => 'no enviado',
     CheckInState.vacation => 'vacaciones',
   };
+}
+
+class _TrainingWeek extends StatelessWidget {
+  const _TrainingWeek({required this.today, required this.routine});
+  final LocalDate today;
+  final Routine routine;
+
+  @override
+  Widget build(BuildContext context) {
+    const initials = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final (index, date) in today.weekStart.weekDays.indexed)
+          Expanded(
+            child: Semantics(
+              selected: date == today,
+              label:
+                  '${longDate(date.weekday, date.day, date.month)}, ${routine.isTrainingDay(date) ? 'entreno' : 'descanso'}',
+              excludeSemantics: true,
+              child: Container(
+                margin: const EdgeInsets.symmetric(horizontal: 2),
+                padding: const EdgeInsets.symmetric(vertical: 7),
+                decoration: BoxDecoration(
+                  color: date == today ? journalInk : null,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: DefaultTextStyle(
+                  style: theme.textTheme.bodySmall!.copyWith(
+                    color: date == today
+                        ? Colors.white
+                        : theme.colorScheme.onSurface,
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(initials[index]),
+                      Text(
+                        '${date.day}',
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        height: 4,
+                        width: routine.isTrainingDay(date) ? 10 : 4,
+                        decoration: BoxDecoration(
+                          color: routine.isTrainingDay(date)
+                              ? journalOrange
+                              : date == today
+                              ? const Color(0xFFAFA29D)
+                              : theme.colorScheme.outlineVariant,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _JournalRow extends StatelessWidget {
+  const _JournalRow({
+    required this.icon,
+    required this.title,
+    required this.details,
+    this.action,
+    this.onPressed,
+  });
+
+  final IconData icon;
+  final String title;
+  final List<String> details;
+  final String? action;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(0, 3, 12, 0),
+              child: Icon(icon, size: 20, color: theme.colorScheme.primary),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: theme.textTheme.titleMedium),
+                  for (final detail in details)
+                    Text(
+                      detail,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  if (action case final label?)
+                    TextButton(
+                      style: TextButton.styleFrom(
+                        padding: EdgeInsets.zero,
+                        alignment: AlignmentDirectional.centerStart,
+                      ),
+                      onPressed: onPressed,
+                      child: Text(label),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

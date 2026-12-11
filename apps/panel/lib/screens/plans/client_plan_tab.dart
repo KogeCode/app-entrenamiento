@@ -45,12 +45,21 @@ class RoutinePlanTab extends ConsumerWidget {
     title: (routine) => routine.title,
     serialize: (routine) => routine.toJson(),
     validate: (routine) => routine.validate(),
+    warnings: (routine) {
+      final missing = routine.exercisesWithoutCoachComment;
+      return [
+        if (missing > 0)
+          '$missing ${missing == 1 ? 'ejercicio' : 'ejercicios'} sin comentario del entrenador',
+      ];
+    },
     editor: (routine, onChanged) =>
         RoutineEditor(routine: routine, onChanged: onChanged),
     preview: (routine) =>
         RoutineView(routine: routine, today: ref.read(todayProvider)),
     details: (routine) => _RoutineDetails(routine: routine),
     prepareCopy: (routine) => routine.copyForClient(),
+    copyNotice:
+        'Revisa los comentarios de los ejercicios: son del otro cliente',
     copyFrom: (source) => ref
         .read(clientRepositoryProvider)
         .watchRoutineVersion(source.id, source.activeRoutineVersionId)
@@ -114,6 +123,8 @@ class _PlanTab<T> extends ConsumerStatefulWidget {
     required this.details,
     required this.copyFrom,
     this.prepareCopy,
+    this.copyNotice,
+    this.warnings,
   });
 
   final ClientProfile profile;
@@ -125,11 +136,13 @@ class _PlanTab<T> extends ConsumerStatefulWidget {
   final String Function(T) title;
   final Map<String, Object?> Function(T) serialize;
   final List<String> Function(T) validate;
+  final List<String> Function(T)? warnings;
   final Widget Function(T, ValueChanged<T>) editor;
   final Widget Function(T) preview;
   final Widget Function(T) details;
   final Future<PlanVersion<T>?> Function(ClientProfile) copyFrom;
   final T Function(T)? prepareCopy;
+  final String? copyNotice;
 
   @override
   ConsumerState<_PlanTab<T>> createState() => _PlanTabState<T>();
@@ -175,7 +188,10 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
       );
       return;
     }
-    await _edit(widget.prepareCopy?.call(version.content) ?? version.content);
+    await _edit(
+      widget.prepareCopy?.call(version.content) ?? version.content,
+      notice: widget.copyNotice,
+    );
   }
 
   Future<void> _resume(List<PlanVersion<T>> drafts) async {
@@ -216,7 +232,12 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
     }
   }
 
-  Future<void> _edit(T initial, {String? versionId, String? basedOn}) async {
+  Future<void> _edit(
+    T initial, {
+    String? versionId,
+    String? basedOn,
+    String? notice,
+  }) async {
     final repo = ref.read(coachRepositoryProvider);
     final clientId = widget.profile.id;
     final kind = widget.kind;
@@ -240,6 +261,8 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
           newDraft: versionId == null,
           exitGuard: exitGuard,
           validate: widget.validate,
+          warnings: widget.warnings,
+          notice: notice,
           editor: widget.editor,
           preview: (value) => _preview(value, '${widget.label} · Borrador'),
           save: (value) async {
@@ -315,7 +338,7 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
                         height: 740,
                         clipBehavior: Clip.antiAlias,
                         decoration: BoxDecoration(
-                          color: Theme.of(context).colorScheme.surface,
+                          color: journalPaper,
                           border: Border.all(
                             color: Theme.of(context).colorScheme.outlineVariant,
                             width: 2,
@@ -329,7 +352,7 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
                               constraints.maxHeight.clamp(0, 740).toDouble(),
                             ),
                           ),
-                          child: mobile,
+                          child: Theme(data: buildClientTheme(), child: mobile),
                         ),
                       ),
                     );

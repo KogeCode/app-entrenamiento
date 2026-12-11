@@ -21,7 +21,7 @@ class ClienteApp extends StatelessWidget {
     return MaterialApp(
       title: 'Entrenamiento',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildClientTheme(),
       home: const AuthGate(),
     );
   }

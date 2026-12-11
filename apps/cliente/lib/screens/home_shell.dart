@@ -1,3 +1,4 @@
+import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'dieta_page.dart';
 import 'entreno_page.dart';
 import 'hoy_page.dart';
+import 'journal_art.dart';
 import 'progreso_page.dart';
 
 /// Los cuatro accesos de la app: Hoy, Entreno, Dieta y Progreso.
@@ -34,9 +36,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(_titles[_tab]),
+        title: Text(_titles[_tab], style: journalDisplay(27)),
         actions: [
+          const TrainerMark(),
           PopupMenuButton<String>(
+            tooltip: 'Cuenta',
+            icon: const Icon(Icons.person_outline_rounded),
             onSelected: (_) => ref.read(authRepositoryProvider).signOut(),
             itemBuilder: (_) => const [
               PopupMenuItem(value: 'logout', child: Text('Cerrar sesión')),
@@ -44,14 +49,19 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           ),
         ],
       ),
-      body: IndexedStack(index: _tab, children: pages),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 680),
+          child: IndexedStack(index: _tab, children: pages),
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: _goTo,
         destinations: const [
           NavigationDestination(
-            icon: Icon(Icons.today_outlined),
-            selectedIcon: Icon(Icons.today),
+            icon: Icon(Icons.calendar_today_outlined),
+            selectedIcon: Icon(Icons.calendar_today),
             label: 'Hoy',
           ),
           NavigationDestination(
@@ -60,12 +70,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             label: 'Entreno',
           ),
           NavigationDestination(
-            icon: Icon(Icons.restaurant_outlined),
-            selectedIcon: Icon(Icons.restaurant),
+            icon: Icon(Icons.restaurant_menu_outlined),
+            selectedIcon: Icon(Icons.restaurant_menu),
             label: 'Dieta',
           ),
           NavigationDestination(
-            icon: Icon(Icons.show_chart),
+            icon: Icon(Icons.insights_outlined),
             label: 'Progreso',
           ),
         ],
