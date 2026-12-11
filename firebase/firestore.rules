@@ -153,23 +153,33 @@ service cloud.firestore {
         allow delete: if isClientSelf(clientId);
       }
 
+      // Sesión de entreno. Fija la versión de la rutina al empezar: después
+      // solo cambian la hora de fin y la de actualización.
       match /sessions/{sessionLogId} {
         allow read: if isClientSelf(clientId) || isCoachOf(clientId);
-        allow create, update: if isClientSelf(clientId)
-          && onlyKeys(['routineVersionId', 'sessionId', 'date', 'startedAt', 'completedAt', 'updatedAt'])
+        allow create: if isClientSelf(clientId)
+          && onlyKeys(['routineVersionId', 'sessionId', 'date', 'startedAt', 'updatedAt'])
           && data().routineVersionId is string
           && data().sessionId is string
           && data().date is string && isDateId(data().date)
+          && stampedNow('startedAt')
+          && stampedNow('updatedAt');
+        allow update: if isClientSelf(clientId)
+          && changedOnly(['completedAt', 'updatedAt'])
+          && (!('completedAt' in data()) || stampedNow('completedAt'))
           && stampedNow('updatedAt');
         allow delete: if isClientSelf(clientId);
       }
 
+      // Serie registrada. El ID repite sus campos (SetLog.idFor) para que un
+      // reintento sin conexión sobrescriba la misma serie, y la sesión existe.
       match /setLogs/{setLogId} {
         allow read: if isClientSelf(clientId) || isCoachOf(clientId);
         allow create, update: if isClientSelf(clientId)
           && onlyKeys(['sessionLogId', 'exerciseSlotId', 'exerciseKey', 'date', 'setType', 'setIndex',
                        'side', 'loadUnit', 'reps', 'loadKg', 'rir', 'updatedAt'])
           && data().sessionLogId is string
+          && data().exerciseSlotId is string
           && data().exerciseKey is string
           && data().date is string && isDateId(data().date)
           && data().setType in ['warmup', 'working']
@@ -179,6 +189,9 @@ service cloud.firestore {
           && data().reps is int && data().reps >= 0 && data().reps <= 200
           && optNumber('loadKg', 0, 1000)
           && optInt('rir', 0, 10)
+          && setLogId == data().sessionLogId + '_' + data().exerciseSlotId + '_'
+               + data().setType + string(data().setIndex) + '_' + data().side
+          && exists(/databases/$(database)/documents/clients/$(clientId)/sessions/$(data().sessionLogId))
           && stampedNow('updatedAt');
         allow delete: if isClientSelf(clientId);
       }

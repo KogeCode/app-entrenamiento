@@ -30,6 +30,24 @@
         "2026-12-08": { "weightKg": 83.6, "steps": 8700, "cardioMinutes": 25 },
         "2026-12-09": { "weightKg": 83.9, "steps": 9400 }
       },
+      "_sessionsComment": "Sesiones ficticias. sets: por ejercicio, series de aproximación y efectivas [kg, reps, RIR]; en unilaterales, por lado.",
+      "sessions": [
+        { "id": "demo-s1", "sessionId": "upper-a", "date": "2026-11-30", "sets": {
+          "ua-1": { "warmup": [[40, 10]], "working": [[77.5, 8, 0], [70, 11, 0], [70, 10, 0]] },
+          "ua-2": { "warmup": [[35, 10]], "working": [[60, 9, 0], [55, 12, 0], [55, 11, 0]] },
+          "ua-3": { "working": [[10, 13, 0], [10, 12, 0], [10, 11, 0]] },
+          "ua-4": { "working": { "left": [[40, 10, 0], [35, 13, 0]], "right": [[40, 9, 0], [35, 13, 0]] } }
+        } },
+        { "id": "demo-s2", "sessionId": "lower-b", "date": "2026-12-04", "sets": {
+          "lb-1": { "warmup": [[60, 10]], "working": [[100, 8, 0], [80, 12, 0]] },
+          "lb-2": { "working": [[45, 12, 0], [45, 11, 0], [35, 16, 0]] },
+          "lb-3": { "working": [[30, 14, 0], [30, 13, 0]] }
+        } },
+        { "id": "demo-s3", "sessionId": "upper-a", "date": "2026-12-07", "sets": {
+          "ua-1": { "warmup": [[40, 10]], "working": [[80, 7, 0], [70, 12, 0], [70, 10, 0]] },
+          "ua-2": { "warmup": [[35, 10]], "working": [[60, 10, 0], [57.5, 11, 0], [55, 12, 0]] }
+        } }
+      ],
       "checkIns": {
         "2026-11-16": {
           "status": "reviewed", "blockWeek": 1, "sleepHours": 7,

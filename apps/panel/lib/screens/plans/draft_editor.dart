@@ -18,11 +18,15 @@ class DraftEditor<T> extends StatefulWidget {
     required this.preview,
     this.exitGuard,
     this.newDraft = false,
+    this.warnings,
+    this.notice,
   });
 
   final String label;
   final T initial;
   final List<String> Function(T) validate;
+  final List<String> Function(T)? warnings;
+  final String? notice;
   final Future<void> Function(T) save;
   final Future<void> Function(T, PlanPublicationStamp?) publish;
   final Widget Function(T, ValueChanged<T>) editor;
@@ -94,6 +98,7 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
 
   Future<void> _validate({required bool publishing}) async {
     final problems = widget.validate(_value);
+    final warnings = widget.warnings?.call(_value) ?? const <String>[];
     final plan = widget.label.toLowerCase();
     final ready = problems.isEmpty;
     final confirmed = await showDialog<bool>(
@@ -103,16 +108,44 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
           !ready
               ? 'Revisa la pauta'
               : publishing
-              ? 'Publicar ${widget.label.toLowerCase()}'
+              ? 'Publicar $plan'
               : 'Validación',
         ),
         scrollable: true,
-        content: Text(
-          !ready
-              ? problems.map((problem) => '• $problem').join('\n')
-              : publishing
-              ? 'La nueva pauta aparecerá en la app del cliente.'
-              : 'La $plan se puede publicar.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (!ready) ...[
+              Semantics(
+                header: true,
+                child: Text(
+                  'Errores',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              for (final problem in problems) Text('• $problem'),
+            ],
+            if (warnings.isNotEmpty) ...[
+              if (!ready) const SizedBox(height: 16),
+              Semantics(
+                header: true,
+                child: Text(
+                  'Avisos',
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+              for (final warning in warnings) Text(warning),
+            ],
+            if (ready) ...[
+              if (warnings.isNotEmpty) const SizedBox(height: 16),
+              Text(
+                publishing
+                    ? 'La nueva pauta aparecerá en la app del cliente.'
+                    : 'La $plan se puede publicar.',
+              ),
+            ],
+          ],
         ),
         actions: [
           TextButton(
@@ -263,6 +296,14 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
               ),
             ),
           ),
+          if (widget.notice case final notice?)
+            Material(
+              color: Theme.of(context).colorScheme.secondaryContainer,
+              child: ListTile(
+                leading: const Icon(Icons.info_outline),
+                title: Text(notice),
+              ),
+            ),
           if (_busy) const LinearProgressIndicator(),
           Expanded(
             child: AbsorbPointer(

@@ -9,6 +9,7 @@ import {
 } from "@firebase/rules-unit-testing";
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -213,17 +214,64 @@ describe("registros del cliente", () => {
     await assertFails(setDoc(doc(db(COACH), "clients/client-2/dailyLogs/2026-12-08"), log()));
   });
 
+  const session = (extra) => ({
+    routineVersionId: "r1", sessionId: "upper-a", date: "2026-12-07",
+    startedAt: serverTimestamp(), updatedAt: serverTimestamp(), ...extra,
+  });
+
+  test("sesión: fija la versión al empezar y solo se puede terminar", async () => {
+    const c = db(CLIENT);
+    const ref = doc(c, "clients/client-1/sessions/s1");
+    await assertSucceeds(setDoc(ref, session()));
+    await assertSucceeds(updateDoc(ref, { completedAt: serverTimestamp(), updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { routineVersionId: "r2", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { sessionId: "lower-a", updatedAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { completedAt: new Date(), updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(doc(c, "clients/client-1/sessions/s2"), session({ startedAt: new Date() })));
+    await assertFails(setDoc(doc(c, "clients/client-1/sessions/s3"), session({ completedAt: serverTimestamp() })));
+    await assertFails(setDoc(doc(db(COACH), "clients/client-2/sessions/s4"), session()));
+  });
+
   test("series con ID estable: el reintento sobrescribe", async () => {
     const c = db(CLIENT);
+    await assertSucceeds(setDoc(doc(c, "clients/client-1/sessions/s1"), session()));
     const set = {
       sessionLogId: "s1", exerciseSlotId: "ua-1", exerciseKey: "press", date: "2026-12-07",
       setType: "working", setIndex: 0, side: "both", loadUnit: "machine", reps: 9, loadKg: 60,
       updatedAt: serverTimestamp(),
     };
-    await assertSucceeds(setDoc(doc(c, "clients/client-1/setLogs/s1_ua-1_working0_both"), set));
-    await assertSucceeds(setDoc(doc(c, "clients/client-1/setLogs/s1_ua-1_working0_both"), set));
-    await assertFails(setDoc(doc(c, "clients/client-1/setLogs/x"), { ...set, reps: -1 }));
-    await assertFails(setDoc(doc(c, "clients/client-1/setLogs/x"), { ...set, side: "middle" }));
+    const id = "clients/client-1/setLogs/s1_ua-1_working0_both";
+    await assertSucceeds(setDoc(doc(c, id), set));
+    await assertSucceeds(setDoc(doc(c, id), { ...set, reps: 10, rir: 1 }));
+    await assertFails(setDoc(doc(c, id), { ...set, reps: -1 }));
+    await assertFails(setDoc(doc(c, id), { ...set, side: "middle" }));
+    // El ID tiene que coincidir con los campos de la serie.
+    await assertFails(setDoc(doc(c, "clients/client-1/setLogs/x"), set));
+    await assertFails(setDoc(doc(c, id), { ...set, setIndex: 1 }));
+    // La sesión tiene que existir.
+    await assertFails(setDoc(doc(c, "clients/client-1/setLogs/s9_ua-1_working0_both"), {
+      ...set, sessionLogId: "s9",
+    }));
+    await assertSucceeds(deleteDoc(doc(c, id)));
+  });
+
+  test("el entrenador lee sesiones y series pero no las escribe", async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      const admin = ctx.firestore();
+      await setDoc(doc(admin, "clients/client-2/sessions/s1"), { ...session(), startedAt: new Date() });
+      await setDoc(doc(admin, "clients/client-2/setLogs/s1_ub-1_working0_both"), {
+        sessionLogId: "s1", exerciseSlotId: "ub-1", exerciseKey: "press-plano", date: "2026-12-07",
+        setType: "working", setIndex: 0, side: "both", loadUnit: "machine", reps: 8,
+      });
+    });
+    const coach = db(COACH);
+    await assertSucceeds(getDoc(doc(coach, "clients/client-2/sessions/s1")));
+    await assertSucceeds(getDocs(query(collection(coach, "clients/client-2/setLogs"),
+      where("exerciseKey", "==", "press-plano"), orderBy("date", "desc"))));
+    await assertFails(updateDoc(doc(coach, "clients/client-2/sessions/s1"), {
+      completedAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    }));
+    await assertFails(getDoc(doc(db(CLIENT), "clients/client-2/sessions/s1")));
   });
 });
 

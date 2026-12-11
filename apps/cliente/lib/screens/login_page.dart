@@ -1,6 +1,9 @@
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
+import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'journal_art.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
   const LoginPage({super.key});
@@ -75,9 +78,25 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
-                        'Entrenamiento',
-                        style: theme.textTheme.headlineMedium,
+                      JournalCover(
+                        compact: true,
+                        child: Text(
+                          'Tu cuaderno de\nentrenamiento',
+                          style: journalDisplay(32)
+                              .copyWith(color: Colors.white),
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Acceso',
+                              style: theme.textTheme.headlineMedium,
+                            ),
+                          ),
+                          const TrainerMark(height: 64),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       Text(

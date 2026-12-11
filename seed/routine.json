@@ -57,7 +57,7 @@
           "loadUnit": "perDumbbell", "notes": "Baja solo mientras mantengas la zona lumbar neutra." },
         { "id": "la-4", "order": "D", "name": "Crunch en polea", "warmupSets": { "min": 0, "max": 1 },
           "workingSets": [ { "count": 2, "reps": { "min": 10, "max": 15 } } ],
-          "rest": { "seconds": 90 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" }
+          "rest": { "seconds": 90 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine", "notes": "Acerca las costillas a la pelvis sin tirar de la cuerda con los brazos." }
       ]
     },
     {
@@ -66,14 +66,14 @@
       "exercises": [
         { "id": "ub-1", "order": "A", "name": "Press plano en máquina", "warmupSets": { "min": 2, "max": 3 },
           "workingSets": [ { "count": 1, "reps": { "min": 6, "max": 9 } }, { "count": 2, "reps": { "min": 9, "max": 12 } } ],
-          "rest": { "seconds": 180 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" },
+          "rest": { "seconds": 180 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine", "notes": "Mantén los pies firmes y vuelve al inicio con control." },
         { "id": "ub-2", "order": "B", "name": "Jalón al pecho", "warmupSets": { "min": 1, "max": 2 },
           "workingSets": [ { "count": 1, "reps": { "min": 8, "max": 12 } }, { "count": 2, "reps": { "min": 12, "max": 15 } } ],
-          "rest": { "seconds": 150 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" },
+          "rest": { "seconds": 150 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine", "notes": "Lleva los codos hacia abajo sin balancear el tronco." },
         { "id": "ub-3", "order": "C", "name": "Curl de bíceps en polea", "warmupSets": { "min": 1, "max": 2 },
           "workingSets": [ { "count": 3, "reps": { "min": 8, "max": 12 } } ],
           "rest": { "seconds": 60, "betweenSides": true }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine",
-          "unilateral": true }
+          "unilateral": true, "notes": "Mantén el codo quieto y extiende el brazo despacio." }
       ]
     },
     {
@@ -82,13 +82,13 @@
       "exercises": [
         { "id": "lb-1", "order": "A", "name": "Hip thrust", "warmupSets": { "min": 1, "max": 2 },
           "workingSets": [ { "count": 1, "reps": { "min": 7, "max": 9 } }, { "count": 1, "reps": { "min": 10, "max": 14 } } ],
-          "rest": { "seconds": 180 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "total" },
+          "rest": { "seconds": 180 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "total", "notes": "Haz una pausa arriba y baja sin arquear la espalda." },
         { "id": "lb-2", "order": "B", "name": "Extensión de cuádriceps", "warmupSets": { "min": 1, "max": 2 },
           "workingSets": [ { "count": 2, "reps": { "min": 10, "max": 14 } }, { "count": 1, "reps": { "min": 14, "max": 18 } } ],
-          "rest": { "seconds": 120 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" },
+          "rest": { "seconds": 120 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine", "notes": "Controla la vuelta y evita el impulso al extender la pierna." },
         { "id": "lb-3", "order": "C", "name": "Crunch en polea", "warmupSets": { "min": 0, "max": 1 },
           "workingSets": [ { "count": 2, "reps": { "min": 10, "max": 15 } } ],
-          "rest": { "seconds": 90 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" }
+          "rest": { "seconds": 90 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine", "notes": "Suelta el aire al flexionar y vuelve despacio a la posición inicial." }
       ]
     }
   ]

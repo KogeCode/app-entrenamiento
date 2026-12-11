@@ -28,15 +28,21 @@ debajo cualquier decisión tomada.
 
 ## Semana 3 · App del cliente: entreno y sin conexión
 
-- [ ] Iniciar sesión de entreno (`sessions/`), fijando `routineVersionId` para conservar la pauta aunque se publique un cambio
-- [ ] Registrar series (kg, reps, RIR real, por lado) con `SetLog.idFor` y estado pendiente/sincronizado (`SnapshotMetadata.hasPendingWrites`)
-- [ ] Comparación con la última serie equivalente (`compareWithPrevious`) y historial por ejercicio (índice `setLogs: exerciseKey + date`)
-- [ ] Retomar una sesión empezada tras cerrar la app
-- [ ] Probar en iPhone y Android en modo avión
+- [x] Iniciar sesión de entreno (`sessions/`), fijando `routineVersionId` para conservar la pauta aunque se publique un cambio
+- [x] Registrar series (kg, reps, RIR real, por lado) con `SetLog.idFor` y estado pendiente/sincronizado (`SnapshotMetadata.hasPendingWrites`)
+- [x] Mostrar el comentario del entrenador de cada ejercicio en la pantalla de registro de series
+- [x] Comparación con la última serie equivalente (`compareWithPrevious`) y historial por ejercicio (índice `setLogs: exerciseKey + date`)
+- [x] Retomar una sesión empezada tras cerrar la app
+- [ ] Probar en iPhone y Android en modo avión (probado en navegador contra los emuladores, con y sin red; falta en dispositivos reales)
 
 ## Semana 4 · Control semanal y seguimiento
 
 - [ ] Formulario del control (catálogo de `coaches/{id}.checkInFields` o `defaultCheckInFields`), editable hasta revisado
+- [ ] Fotos de progreso opcionales en el control. Captura desde cámara o galería, con reescalado a un máximo de 1600 px en el lado largo, JPEG al 80 % y sin metadatos EXIF ni GPS
+- [ ] Reintentar las subidas pendientes al recuperar la conexión
+- [ ] Reglas de Storage para las fotos, con tests en el emulador de Storage y únicamente imágenes inventadas generadas por código
+- [ ] Vista de fotos en la ficha del panel y comparación de dos semanas lado a lado por pose
+- [ ] Cloud Function que borre las fotos al borrar la cuenta
 - [ ] Gráficas de peso medio y pasos en app y panel
 - [ ] Exportar CSV de la ficha desde el panel
 - [ ] Notificaciones (opcional): control pendiente, feedback nuevo
@@ -51,7 +57,7 @@ debajo cualquier decisión tomada.
 
 - [ ] Iconos, nombre comercial, capturas, fichas de privacidad (datos de salud), acceso de revisión para Apple y Google
 - [ ] Acceso para solicitar el borrado de la cuenta desde la app
-- [ ] Consentimiento explícito para datos de salud y documento de tratamiento de datos antes del piloto real
+- [ ] Consentimiento explícito que mencione los datos de salud y las fotos de progreso, y documento de tratamiento de datos antes del piloto real
 
 ## Decisiones
 
@@ -78,3 +84,15 @@ debajo cualquier decisión tomada.
 - **Arranque de la app con el seed**: FlutterFire inicializa el proyecto de
   demo como instancia predeterminada. El manifiesto de depuración de Android
   admite HTTP para conectarse a los emuladores locales.
+
+- **Registro de series (semana 3)**: la pantalla usa la versión de la rutina
+  fijada al empezar. Muestra todas las series de aproximación hasta el
+  máximo pautado (se pueden dejar sin anotar) y una fila por lado en los
+  unilaterales. La carga parte de la serie equivalente de la última sesión.
+  Las escrituras no se esperan: sin conexión la serie queda «Sin enviar» y
+  se envía al recuperar la red. Una sesión sin terminar de hoy o de ayer se
+  ofrece para continuar en Hoy y en Entreno.
+- **Reglas de entreno**: la sesión solo cambia al terminarse (hora del
+  servidor); el ID de cada serie debe coincidir con sus campos
+  (`SetLog.idFor`) y su sesión debe existir. Sin conexión, Firestore envía
+  la sesión antes que sus series, así que la comprobación se cumple.

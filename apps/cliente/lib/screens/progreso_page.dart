@@ -26,10 +26,15 @@ class ProgresoPage extends ConsumerWidget {
             WeekSummary.compute(today.weekStart.addDays(-7 * i), logs),
         ];
         return ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
           children: [
-            DailyLogForm(clientId: clientId, logs: logs, today: today),
+            Text(
+              'Tu seguimiento',
+              style: Theme.of(context).textTheme.headlineMedium,
+            ),
             const SizedBox(height: 16),
+            DailyLogForm(clientId: clientId, logs: logs, today: today),
+            const SizedBox(height: 20),
             SectionCard(
               title: 'Media semanal',
               child: Column(

@@ -1,6 +1,7 @@
 import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'client_theme.dart';
 import 'common.dart';
 import 'theme.dart';
 
@@ -59,35 +60,105 @@ class _DietDayView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
       children: [
-        Text(
-          '${thousands(day.kcal)} kcal',
-          style: theme.textTheme.headlineSmall,
-        ),
-        Text('${day.macros}${diet.phase.isEmpty ? '' : ' · ${diet.phase}'}'),
-        const SizedBox(height: 12),
-        for (final meal in day.meals) ...[
-          SectionCard(
-            title: meal.label == null
-                ? meal.name
-                : '${meal.name} · ${meal.label}',
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (final g in meal.groups)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Text(
-                      '• ${g.options.map((o) => o.display).join('  /  ')}'
-                      '${g.optional ? ' (opcional)' : ''}',
-                    ),
-                  ),
-              ],
+        Container(
+          padding: const EdgeInsets.all(17),
+          decoration: const BoxDecoration(
+            color: journalInk,
+            borderRadius: BorderRadius.only(
+              topLeft: Radius.circular(20),
+              topRight: Radius.circular(20),
+              bottomLeft: Radius.circular(20),
+              bottomRight: Radius.circular(5),
             ),
           ),
-          const SizedBox(height: 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (diet.phase.isNotEmpty)
+                Text(
+                  diet.phase,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: const Color(0xFFFFCFBD),
+                  ),
+                ),
+              Text(
+                '${thousands(day.kcal)} kcal',
+                style: journalDisplay(36).copyWith(color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 15,
+                runSpacing: 9,
+                children: [
+                  for (final (label, amount) in [
+                    ('Proteína', day.macros.protein),
+                    ('Grasa', day.macros.fat),
+                    ('Carbohidratos', day.macros.carbs),
+                  ])
+                    Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${decimal(amount)} g',
+                          style: journalDisplay(20)
+                              .copyWith(color: Colors.white),
+                        ),
+                        Text(
+                          label,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: const Color(0xFFFFE6DA),
+                          ),
+                        ),
+                      ],
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        if (day.meals.isNotEmpty) ...[
+          const SizedBox(height: 20),
+          Text('Comidas', style: theme.textTheme.titleLarge),
         ],
+        for (final meal in day.meals)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 9),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(color: theme.colorScheme.outlineVariant),
+                ),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (meal.label case final label?)
+                      Text(
+                        label,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                    Text(meal.name, style: theme.textTheme.titleMedium),
+                    for (final group in meal.groups)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          '${group.options.map((o) => o.display).join(' / ')}'
+                          '${group.optional ? ' (opcional)' : ''}'
+                          '${group.note == null ? '' : '\n${group.note}'}',
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
         if (day.supplements.isNotEmpty)
           SectionCard(
             title: 'Suplementación',

@@ -10,4 +10,5 @@ export 'src/local_date.dart';
 export 'src/plan_version.dart';
 export 'src/routine.dart';
 export 'src/workout_log.dart';
+export 'src/workout_plan.dart';
 export 'src/plan_input.dart';

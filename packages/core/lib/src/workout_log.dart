@@ -39,6 +39,29 @@ class SessionLog {
 
   bool get isCompleted => completedAt != null;
 
+  /// Sesión sin terminar que se puede retomar: de hoy o de ayer (una sesión
+  /// que pasa de medianoche sigue abierta). Si hay varias, la más reciente.
+  static SessionLog? resumable(Iterable<SessionLog> sessions, LocalDate today) {
+    SessionLog? best;
+    for (final s in sessions) {
+      if (s.isCompleted) continue;
+      if (s.date.isAfter(today) || s.date.isBefore(today.addDays(-1))) {
+        continue;
+      }
+      if (best == null || _isLater(s, best)) best = s;
+    }
+    return best;
+  }
+
+  static bool _isLater(SessionLog a, SessionLog b) {
+    if (a.date != b.date) return a.date.isAfter(b.date);
+    final sa = a.startedAt, sb = b.startedAt;
+    // Sin hora del servidor todavía = recién creada sin conexión.
+    if (sa == null) return true;
+    if (sb == null) return false;
+    return sa.isAfter(sb);
+  }
+
   Map<String, Object?> toJson() => {
     'routineVersionId': routineVersionId,
     'sessionId': sessionId,

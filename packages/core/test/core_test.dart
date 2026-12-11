@@ -37,6 +37,7 @@ void main() {
 
     test('la rutina ficticia es válida y sobrevive a toJson/fromJson', () {
       expect(routine.validate(), isEmpty);
+      expect(routine.exercisesWithoutCoachComment, 0);
       final again = Routine.fromJson(
         jsonDecode(jsonEncode(routine.toJson())) as Map<String, Object?>,
       );

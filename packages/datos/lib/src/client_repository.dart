@@ -7,10 +7,13 @@ import 'mapping.dart';
 /// La usan la app del cliente (sus propios datos) y el panel (en lectura).
 /// Rutas y permisos: docs/DATA_MODEL.md y firebase/firestore.rules.
 class ClientRepository {
-  ClientRepository([FirebaseFirestore? db])
-    : _db = db ?? FirebaseFirestore.instance;
+  ClientRepository([FirebaseFirestore? db]) : _injectedDb = db;
 
-  final FirebaseFirestore _db;
+  final FirebaseFirestore? _injectedDb;
+
+  // Se resuelve al usarse: los tests pueden sustituir el repositorio sin
+  // inicializar Firebase.
+  FirebaseFirestore get _db => _injectedDb ?? FirebaseFirestore.instance;
 
   DocumentReference<Map<String, dynamic>> _client(String clientId) =>
       _db.collection('clients').doc(clientId);
@@ -93,6 +96,90 @@ class ClientRepository {
         ],
       );
 
+  // ---------- Entreno ----------
+  //
+  // Las escrituras devuelven un Future que solo termina cuando el servidor
+  // confirma. Sin conexión no termina: la app no lo espera para avanzar y
+  // muestra el estado con `hasPendingWrites` de cada documento.
+
+  /// ID nuevo para una sesión, generado en el dispositivo (sirve sin red).
+  String newSessionLogId(String clientId) =>
+      _client(clientId).collection('sessions').doc().id;
+
+  /// Empieza una sesión fijando la versión de la rutina con la que se entrena.
+  Future<void> startSession(String clientId, SessionLog session) =>
+      _client(clientId).collection('sessions').doc(session.id).set({
+        ...session.toJson(),
+        'startedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+  Future<void> completeSession(String clientId, String sessionLogId) =>
+      _client(clientId).collection('sessions').doc(sessionLogId).update({
+        'completedAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+  /// Sesiones con fecha desde `from` (incluida), de la más reciente a la más
+  /// antigua.
+  Stream<List<SessionLog>> watchSessions(String clientId, LocalDate from) =>
+      _client(clientId)
+          .collection('sessions')
+          .where('date', isGreaterThanOrEqualTo: from.toString())
+          .snapshots()
+          .map((q) {
+            final sessions = [
+              for (final d in q.docs) SessionLog.fromJson(d.id, docData(d)),
+            ];
+            sessions.sort((a, b) => b.date.compareTo(a.date));
+            return sessions;
+          });
+
+  /// Series de una sesión con su estado de sincronización.
+  Stream<List<LoggedSet>> watchSessionSets(
+    String clientId,
+    String sessionLogId,
+  ) =>
+      _client(clientId)
+          .collection('setLogs')
+          .where('sessionLogId', isEqualTo: sessionLogId)
+          .snapshots(includeMetadataChanges: true)
+          .map(
+            (q) => [
+              for (final d in q.docs)
+                LoggedSet(
+                  SetLog.fromJson(docData(d)),
+                  pending: d.metadata.hasPendingWrites,
+                ),
+            ],
+          );
+
+  /// Últimas series registradas de un ejercicio (índice
+  /// `setLogs: exerciseKey + date desc`).
+  Stream<List<SetLog>> watchExerciseHistory(
+    String clientId,
+    String exerciseKey, {
+    int limit = 80,
+  }) =>
+      _client(clientId)
+          .collection('setLogs')
+          .where('exerciseKey', isEqualTo: exerciseKey)
+          .orderBy('date', descending: true)
+          .limit(limit)
+          .snapshots()
+          .map((q) => [for (final d in q.docs) SetLog.fromJson(docData(d))]);
+
+  /// Guarda o corrige una serie. El ID determinista hace que un reintento
+  /// sobrescriba la misma serie.
+  Future<void> saveSet(String clientId, SetLog set) =>
+      _client(clientId)
+          .collection('setLogs')
+          .doc(set.id)
+          .set({...set.toJson(), 'updatedAt': FieldValue.serverTimestamp()});
+
+  Future<void> deleteSet(String clientId, SetLog set) =>
+      _client(clientId).collection('setLogs').doc(set.id).delete();
+
   Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _sinceWeek(
     String clientId,
     String collection,
@@ -105,4 +192,13 @@ class ClientRepository {
       )
       .snapshots()
       .map((q) => q.docs.reversed.toList());
+}
+
+/// Una serie tal como la ve el dispositivo: `pending` mientras el servidor
+/// no la ha recibido (sin conexión o enviándose).
+class LoggedSet {
+  const LoggedSet(this.log, {required this.pending});
+
+  final SetLog log;
+  final bool pending;
 }

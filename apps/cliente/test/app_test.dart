@@ -20,7 +20,10 @@ void main() {
     (tester) async {
       await tester.pumpWidget(
         ProviderScope(
-          child: MaterialApp(theme: buildTheme(), home: const LoginPage()),
+          child: MaterialApp(
+            theme: buildClientTheme(),
+            home: const LoginPage(),
+          ),
         ),
       );
       await tester.tap(find.text('Entrar'));
@@ -84,7 +87,7 @@ void main() {
                 .overrideWith((ref) => Stream.value(const <CheckIn>[])),
           ],
           child: MaterialApp(
-            theme: buildTheme(),
+            theme: buildClientTheme(),
             home: Scaffold(
               body: HoyPage(clientId: clientId, onNavigate: (_) {}),
             ),
@@ -101,6 +104,105 @@ void main() {
       expect(find.text('Media de la semana: 83,8 kg (3 días)'), findsOneWidget);
       expect(find.text('Semana pasada: no enviado'), findsOneWidget);
       expect(find.text('Plan actualizado el 15/11/2026'), findsOneWidget);
+    },
+  );
+
+  testWidgets('la pauta destaca solo los comentarios escritos', (tester) async {
+    const comment = 'Haz una pausa al final del recorrido.';
+    const routine = Routine(
+      title: 'Pauta ficticia',
+      schedule: {1: 'demo'},
+      sessions: [
+        WorkoutSession(
+          id: 'demo',
+          name: 'Sesión ficticia',
+          exercises: [
+            ExerciseSlot(
+              id: 'a',
+              order: 'A',
+              name: 'Remo de prueba',
+              workingSets: [],
+              notes: comment,
+            ),
+            ExerciseSlot(
+              id: 'b',
+              order: 'B',
+              name: 'Press de prueba',
+              workingSets: [],
+              notes: '  ',
+            ),
+          ],
+        ),
+      ],
+    );
+    final theme = buildClientTheme();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: RoutineView(routine: routine, today: LocalDate(2026, 12, 7)),
+        ),
+      ),
+    );
+
+    expect(find.text('Press de prueba'), findsOneWidget);
+    expect(find.text('Comentario del entrenador'), findsOneWidget);
+    final resolvedTheme = Theme.of(tester.element(find.byType(RoutineView)));
+    final commentText = tester.widget<Text>(find.text(comment));
+    expect(
+      commentText.style?.fontSize,
+      resolvedTheme.textTheme.bodyMedium?.fontSize,
+    );
+    final foreground = commentText.style!.color!;
+    expect(foreground, resolvedTheme.colorScheme.onPrimaryContainer);
+    final background = resolvedTheme.colorScheme.primaryContainer;
+    expect(
+      (background.computeLuminance() + 0.05) /
+          (foreground.computeLuminance() + 0.05),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
+  testWidgets(
+    'las pautas compartidas se pueden consultar en un móvil estrecho',
+    (tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 700));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+
+      Future<void> show(Widget content) => tester.pumpWidget(
+        MaterialApp(
+          theme: buildClientTheme(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.linear(1.4)),
+            child: child!,
+          ),
+          home: Scaffold(body: content),
+        ),
+      );
+
+      await show(
+        RoutineView(
+          routine: Routine.fromJson(_seed('routine.json')),
+          today: LocalDate.parse('2026-12-11'),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Toca el viernes'), findsOneWidget);
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Torso A'));
+      await tester.pumpAndSettle();
+      expect(find.text('Toca el lunes'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      await show(
+        DietView(diet: Diet.fromJson(_seed('diet.json')), isTraining: true),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('2.300 kcal'), findsOneWidget);
+      await tester.tap(find.widgetWithText(Tab, 'Descanso'));
+      await tester.pumpAndSettle();
+      expect(find.text('2.050 kcal'), findsOneWidget);
+      expect(tester.takeException(), isNull);
     },
   );
 }

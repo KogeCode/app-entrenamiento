@@ -22,6 +22,46 @@ initializeApp({ projectId: PROJECT_ID });
 const auth = getAuth();
 const db = getFirestore();
 
+// Igual que normalizeExerciseKey en packages/core/lib/src/routine.dart.
+function normalizeExerciseKey(name, variant) {
+  const clean = (text) => {
+    let out = text.toLowerCase().trim();
+    const from = "áéíóúüñ", to = "aeiouun";
+    for (let i = 0; i < from.length; i++) out = out.replaceAll(from[i], to[i]);
+    return out.replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  };
+  const base = clean(name);
+  return variant && variant.trim() ? `${base}--${clean(variant)}` : base;
+}
+
+const exercises = new Map(routine.sessions.flatMap((s) => s.exercises.map((e) => [e.id, e])));
+
+// Series de una sesión ficticia, con el ID de SetLog.idFor.
+function setLogsFor(session) {
+  const logs = [];
+  for (const [slotId, byType] of Object.entries(session.sets)) {
+    const exercise = exercises.get(slotId);
+    const exerciseKey = exercise.exerciseKey ?? normalizeExerciseKey(exercise.name, exercise.variant);
+    for (const [setType, entries] of Object.entries(byType)) {
+      const bySide = Array.isArray(entries) ? { both: entries } : entries;
+      for (const [side, sets] of Object.entries(bySide)) {
+        sets.forEach(([kg, reps, rir], setIndex) => {
+          logs.push({
+            id: `${session.id}_${slotId}_${setType}${setIndex}_${side}`,
+            data: {
+              sessionLogId: session.id, exerciseSlotId: slotId, exerciseKey, date: session.date,
+              setType, setIndex, side, loadUnit: exercise.loadUnit ?? "total", reps,
+              ...(kg == null ? {} : { loadKg: kg }), ...(rir == null ? {} : { rir }),
+              updatedAt: FieldValue.serverTimestamp(),
+            },
+          });
+        });
+      }
+    }
+  }
+  return logs;
+}
+
 async function upsertUser({ uid, email, password, displayName }, claims, withPassword = true) {
   const existing = await auth.getUser(uid).catch(() => null);
   if (existing) await auth.deleteUser(uid);
@@ -72,6 +112,17 @@ for (const client of accounts.clients) {
 
   for (const [date, log] of Object.entries(client.dailyLogs ?? {})) {
     await ref.collection("dailyLogs").doc(date).set({ ...log, updatedAt: FieldValue.serverTimestamp() });
+  }
+  for (const session of client.sessions ?? []) {
+    const startedAt = Timestamp.fromDate(new Date(`${session.date}T17:00:00Z`));
+    const completedAt = Timestamp.fromDate(new Date(`${session.date}T18:10:00Z`));
+    await ref.collection("sessions").doc(session.id).set({
+      routineVersionId: "r1", sessionId: session.sessionId, date: session.date,
+      startedAt, completedAt, updatedAt: completedAt,
+    });
+    for (const { id, data } of setLogsFor(session)) {
+      await ref.collection("setLogs").doc(id).set(data);
+    }
   }
   for (const [week, checkIn] of Object.entries(client.checkIns ?? {})) {
     const submittedAt = Timestamp.fromDate(new Date(`${week}T12:00:00Z`));

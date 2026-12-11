@@ -20,8 +20,11 @@ class ClienteApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Entrenamiento',
+      locale: const Locale('es'),
+      supportedLocales: const [Locale('es')],
+      localizationsDelegates: GlobalMaterialLocalizations.delegates,
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(),
+      theme: buildClientTheme(),
       home: const AuthGate(),
     );
   }
