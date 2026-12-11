@@ -24,7 +24,7 @@ void main() {
       initial: initial,
       validate: (routine) => routine.validate(),
       save: (_) async {},
-      publish: publish,
+      publish: (value, _) => publish(value),
       preview: (_) {},
       editor: (routine, onChanged) =>
           RoutineEditor(routine: routine, onChanged: onChanged),
@@ -36,6 +36,7 @@ void main() {
   ) async {
     const initial = Routine(
       title: 'Pauta demo',
+      startDate: LocalDate(2026, 12, 7),
       schedule: {1: 'torso'},
       sessions: [
         WorkoutSession(
@@ -80,7 +81,12 @@ void main() {
     Routine? published;
     await tester.pumpWidget(
       screen(
-        const Routine(title: 'Pauta demo', sessions: [], schedule: {}),
+        const Routine(
+          title: 'Pauta demo',
+          sessions: [],
+          schedule: {},
+          startDate: LocalDate(2026, 12, 7),
+        ),
         publish: (routine) async => published = routine,
       ),
     );

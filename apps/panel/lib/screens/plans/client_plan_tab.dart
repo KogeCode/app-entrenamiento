@@ -50,6 +50,7 @@ class RoutinePlanTab extends ConsumerWidget {
     preview: (routine) =>
         RoutineView(routine: routine, today: ref.read(todayProvider)),
     details: (routine) => _RoutineDetails(routine: routine),
+    prepareCopy: (routine) => routine.copyForClient(),
     copyFrom: (source) => ref
         .read(clientRepositoryProvider)
         .watchRoutineVersion(source.id, source.activeRoutineVersionId)
@@ -112,6 +113,7 @@ class _PlanTab<T> extends ConsumerStatefulWidget {
     required this.preview,
     required this.details,
     required this.copyFrom,
+    this.prepareCopy,
   });
 
   final ClientProfile profile;
@@ -127,6 +129,7 @@ class _PlanTab<T> extends ConsumerStatefulWidget {
   final Widget Function(T) preview;
   final Widget Function(T) details;
   final Future<PlanVersion<T>?> Function(ClientProfile) copyFrom;
+  final T Function(T)? prepareCopy;
 
   @override
   ConsumerState<_PlanTab<T>> createState() => _PlanTabState<T>();
@@ -135,36 +138,19 @@ class _PlanTab<T> extends ConsumerStatefulWidget {
 class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
   bool _busy = false;
 
-  Future<void> _run(Future<void> Function() action) async {
+  Future<void> _run(Future<void> Function() action, String errorMessage) async {
     if (_busy) return;
     setState(() => _busy = true);
     try {
       await action();
     } catch (error) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'No se ha podido abrir el borrador. Vuelve a intentarlo.',
-            ),
-          ),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorMessage)));
       }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  Future<void> _create(T initial, {String? basedOn}) async {
-    final id = await ref
-        .read(coachRepositoryProvider)
-        .createDraft(
-          clientId: widget.profile.id,
-          kind: widget.kind,
-          content: widget.serialize(initial),
-          basedOn: basedOn,
-        );
-    if (mounted) await _edit(id, initial);
   }
 
   Future<void> _copy() async {
@@ -189,7 +175,7 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
       );
       return;
     }
-    await _create(version.content);
+    await _edit(widget.prepareCopy?.call(version.content) ?? version.content);
   }
 
   Future<void> _resume(List<PlanVersion<T>> drafts) async {
@@ -225,37 +211,70 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
               ],
             ),
           );
-    if (mounted && draft != null) await _edit(draft.id, draft.content);
+    if (mounted && draft != null) {
+      await _edit(draft.content, versionId: draft.id, basedOn: draft.basedOn);
+    }
   }
 
-  Future<void> _edit(String id, T initial) async {
+  Future<void> _edit(T initial, {String? versionId, String? basedOn}) async {
     final repo = ref.read(coachRepositoryProvider);
     final clientId = widget.profile.id;
     final kind = widget.kind;
     final serialize = widget.serialize;
     final exitGuard = ref.read(draftExitGuardProvider);
+    var id = versionId;
+    Future<String> create(Map<String, Object?> content) async =>
+        id = await repo.createDraft(
+          clientId: clientId,
+          kind: kind,
+          content: content,
+          basedOn: basedOn,
+        );
+
     final published = await Navigator.of(context).push<bool>(
       MaterialPageRoute(
         fullscreenDialog: true,
         builder: (_) => DraftEditor<T>(
           label: widget.label,
           initial: initial,
+          newDraft: versionId == null,
           exitGuard: exitGuard,
           validate: widget.validate,
           editor: widget.editor,
           preview: (value) => _preview(value, '${widget.label} · Borrador'),
-          save: (value) => repo.updateDraft(
-            clientId: clientId,
-            kind: kind,
-            versionId: id,
-            content: serialize(value),
-          ),
-          publish: (value) => repo.publish(
-            clientId: clientId,
-            kind: kind,
-            versionId: id,
-            content: serialize(value),
-          ),
+          save: (value) async {
+            final content = serialize(value);
+            final savedId = id;
+            if (savedId == null) {
+              await create(content);
+            } else {
+              await repo.updateDraft(
+                clientId: clientId,
+                kind: kind,
+                versionId: savedId,
+                content: content,
+              );
+            }
+          },
+          publish: (value, confirmedActive) async {
+            final content = serialize(value);
+            if (id == null) {
+              await repo.checkNewDraftPublication(
+                clientId: clientId,
+                kind: kind,
+                basedOn: basedOn,
+                confirmedActive: confirmedActive,
+              );
+              await create(content);
+            }
+            await repo.publish(
+              clientId: clientId,
+              kind: kind,
+              versionId: id!,
+              content: content,
+              confirmedActive: confirmedActive,
+            );
+          },
         ),
       ),
     );
@@ -395,24 +414,20 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
                   runSpacing: 8,
                   children: [
                     FilledButton.icon(
-                      onPressed: _busy
+                      onPressed: _busy || !widget.versions.hasValue
                           ? null
                           : () => _run(
-                              () => _create(
-                                active?.content ?? widget.empty,
-                                basedOn: active?.id,
-                              ),
+                              () => drafts.isEmpty
+                                  ? _edit(
+                                      active?.content ?? widget.empty,
+                                      basedOn: active?.id,
+                                    )
+                                  : _resume(drafts),
+                              'No se ha podido abrir el editor. Vuelve a intentarlo.',
                             ),
                       icon: const Icon(Icons.edit_outlined),
                       label: const Text('Editar'),
                     ),
-                    if (drafts.isNotEmpty)
-                      OutlinedButton(
-                        onPressed: _busy
-                            ? null
-                            : () => _run(() => _resume(drafts)),
-                        child: const Text('Continuar borrador'),
-                      ),
                     if (active != null)
                       OutlinedButton.icon(
                         onPressed: _busy
@@ -425,7 +440,12 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
                         label: const Text('Vista móvil'),
                       ),
                     OutlinedButton.icon(
-                      onPressed: _busy ? null : () => _run(_copy),
+                      onPressed: _busy
+                          ? null
+                          : () => _run(
+                              _copy,
+                              'No se ha podido copiar la pauta. Vuelve a intentarlo.',
+                            ),
                       icon: const Icon(Icons.content_copy),
                       label: const Text('Copiar de otro cliente'),
                     ),
@@ -573,15 +593,19 @@ class _RoutineDetails extends StatelessWidget {
             title: Text('${exercise.order}. ${exercise.name}'),
             subtitle: Text(
               [
-                switch (exercise.loadUnit) {
-                  LoadUnit.total => 'Kg totales',
-                  LoadUnit.perDumbbell => 'Kg por mancuerna',
-                  LoadUnit.machine => 'Carga de máquina',
-                  LoadUnit.bodyweight => 'Peso corporal',
-                },
-                for (final rule in exercise.intensity)
-                  '${rule.rir} RIR desde semana ${rule.fromWeek}',
-              ].join(' · '),
+                [
+                  switch (exercise.loadUnit) {
+                    LoadUnit.total => 'Kg totales',
+                    LoadUnit.perDumbbell => 'Kg por mancuerna',
+                    LoadUnit.machine => 'Carga de máquina',
+                    LoadUnit.bodyweight => 'Peso corporal',
+                  },
+                  for (final rule in exercise.intensity)
+                    '${rule.rir} RIR desde semana ${rule.fromWeek}',
+                ].join(' · '),
+                if (exercise.notes.trim().isNotEmpty)
+                  'Comentario del entrenador: ${exercise.notes}',
+              ].join('\n'),
             ),
           ),
       ],

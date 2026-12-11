@@ -30,7 +30,7 @@ void main() {
                     exitGuard: guard,
                     validate: (_) => [],
                     save: (_) async {},
-                    publish: (_) async {},
+                    publish: (_, _) async {},
                     preview: (_) {},
                     editor: (value, _) => Builder(
                       builder: (context) => TextButton(

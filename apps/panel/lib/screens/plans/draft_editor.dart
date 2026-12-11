@@ -1,3 +1,4 @@
+import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'draft_exit.dart';
@@ -16,16 +17,18 @@ class DraftEditor<T> extends StatefulWidget {
     required this.editor,
     required this.preview,
     this.exitGuard,
+    this.newDraft = false,
   });
 
   final String label;
   final T initial;
   final List<String> Function(T) validate;
   final Future<void> Function(T) save;
-  final Future<void> Function(T) publish;
+  final Future<void> Function(T, PlanPublicationStamp?) publish;
   final Widget Function(T, ValueChanged<T>) editor;
   final ValueChanged<T> preview;
   final DraftExitGuard? exitGuard;
+  final bool newDraft;
 
   @override
   State<DraftEditor<T>> createState() => _DraftEditorState<T>();
@@ -34,6 +37,7 @@ class DraftEditor<T> extends StatefulWidget {
 class _DraftEditorState<T> extends State<DraftEditor<T>> {
   late T _value = widget.initial;
   bool _dirty = false;
+  late bool _hasSavedDraft = !widget.newDraft;
   bool _busy = false;
   Future<bool>? _exitDecision;
   String? _message;
@@ -78,7 +82,14 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
   }
 
   Future<void> _save() async {
-    await _write(() => widget.save(_value), 'Borrador guardado.');
+    await _write(
+      () async {
+        await widget.save(_value);
+        return true;
+      },
+      'Borrador guardado.',
+      'No se ha podido guardar el borrador.',
+    );
   }
 
   Future<void> _validate({required bool publishing}) async {
@@ -118,31 +129,84 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
     );
     if (confirmed != true || !mounted) return;
     final published = await _write(
-      () => widget.publish(_value),
+      _publish,
       'Pauta publicada.',
+      'No se ha podido publicar la pauta.',
     );
     if (mounted && published) Navigator.of(context).pop(true);
   }
 
-  Future<bool> _write(Future<void> Function() action, String success) async {
+  Future<bool> _publish() async {
+    PlanPublicationStamp? confirmedActive;
+    while (mounted) {
+      try {
+        await widget.publish(_value, confirmedActive);
+        return true;
+      } on StalePlanPublication catch (conflict) {
+        if (!mounted || !await _confirmStalePublication(conflict)) return false;
+        confirmedActive = conflict.active;
+      }
+    }
+    return false;
+  }
+
+  Future<bool> _confirmStalePublication(StalePlanPublication conflict) async {
+    final base = switch (conflict) {
+      StalePlanPublication(baseNumber: final number?) =>
+        'de la versión $number',
+      StalePlanPublication(basedOn: null) => 'de un plan sin versión previa',
+      _ => 'de una versión anterior',
+    };
+    final active = switch (conflict) {
+      StalePlanPublication(activeNumber: final number?) =>
+        'la vigente es la $number',
+      StalePlanPublication(active: (versionId: null, publishedAt: _)) =>
+        'ahora no hay una versión vigente',
+      _ => 'ahora hay otra versión vigente',
+    };
+    return await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('La versión vigente ha cambiado'),
+            content: Text(
+              'Este borrador parte $base; $active. '
+              'Si publicas, el borrador pasará a ser la versión vigente.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context, false),
+                child: const Text('Cancelar'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(context, true),
+                child: const Text('Publicar de todos modos'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+  }
+
+  Future<bool> _write(
+    Future<bool> Function() action,
+    String success,
+    String error,
+  ) async {
     setState(() {
       _busy = true;
       _message = null;
     });
     try {
-      await action();
-      if (!mounted) return false;
+      if (!await action() || !mounted) return false;
       setState(() {
         _dirty = false;
+        _hasSavedDraft = true;
         _message = success;
       });
       return true;
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _message =
-              'No se ha podido completar la operación. Vuelve a intentarlo.',
-        );
+        setState(() => _message = '$error Vuelve a intentarlo.');
       }
       return false;
     } finally {
@@ -186,7 +250,9 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
                     child: const Text('Validar'),
                   ),
                   OutlinedButton(
-                    onPressed: _busy || !_dirty ? null : _save,
+                    onPressed: _busy || (_hasSavedDraft && !_dirty)
+                        ? null
+                        : _save,
                     child: const Text('Guardar borrador'),
                   ),
                   FilledButton(

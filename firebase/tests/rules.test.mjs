@@ -14,11 +14,11 @@ import {
   getDocs,
   orderBy,
   query,
+  runTransaction,
   serverTimestamp,
   setDoc,
   updateDoc,
   where,
-  writeBatch,
 } from "firebase/firestore";
 
 const PROJECT_ID = "demo-app-entrenamiento";
@@ -140,15 +140,22 @@ describe("planes", () => {
       number: 3, status: "draft", content: { title: "v3" }, createdBy: "coach-1",
       createdAt: serverTimestamp(), basedOn: "v1",
     }));
-    const batch = writeBatch(coach);
-    batch.update(doc(coach, "clients/client-1/routineVersions/v3"), {
-      content: { title: "v3 editada" },
-      status: "published", publishedAt: serverTimestamp(), publishedBy: "coach-1",
-    });
-    batch.update(doc(coach, "clients/client-1"), {
-      activeRoutineVersionId: "v3", routinePublishedAt: serverTimestamp(),
-    });
-    await assertSucceeds(batch.commit());
+    const profile = doc(coach, "clients/client-1");
+    const version = doc(coach, "clients/client-1/routineVersions/v3");
+    await assertSucceeds(runTransaction(coach, async (transaction) => {
+      const current = await transaction.get(profile);
+      const draft = await transaction.get(version);
+      if (!current.exists() || draft.data().basedOn !== "v1") {
+        throw new Error("no se pudo leer el origen del borrador antes de publicar");
+      }
+      transaction.update(version, {
+        content: { title: "v3 editada" },
+        status: "published", publishedAt: serverTimestamp(), publishedBy: "coach-1",
+      });
+      transaction.update(profile, {
+        activeRoutineVersionId: "v3", routinePublishedAt: serverTimestamp(),
+      });
+    }));
     const published = await assertSucceeds(
       getDoc(doc(db(CLIENT), "clients/client-1/routineVersions/v3")),
     );

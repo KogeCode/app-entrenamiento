@@ -418,11 +418,26 @@ class Routine {
     );
   }
 
+  /// Copia la pauta para asignar el inicio del bloque en la ficha destino.
+  Routine copyForClient() => Routine(
+    title: title,
+    sessions: sessions,
+    schedule: schedule,
+    objective: objective,
+    goals: goals,
+    cardio: cardio,
+    dailyStepsTarget: dailyStepsTarget,
+    guidance: guidance,
+  );
+
   /// Comprueba la coherencia antes de publicar. Devuelve los problemas
   /// encontrados; lista vacía = publicable.
   List<String> validate() {
     final problems = <String>[];
     if (title.trim().isEmpty) problems.add('Falta el título de la rutina.');
+    if (startDate == null) {
+      problems.add('Indica la fecha de inicio del bloque.');
+    }
     if (sessions.isEmpty) problems.add('Añade al menos una sesión.');
     final ids = <String>{};
     for (final s in sessions) {

@@ -60,13 +60,14 @@ debajo cualquier decisión tomada.
 - **Panel web**: se compila con `--no-web-resources-cdn` para no depender del CDN de CanvasKit.
 - **Datos reales**: nunca en el repositorio ni en pruebas. Solo en el proyecto `prod`, tras el consentimiento.
 
-- **Borradores de la semana 2**: «Editar» parte de la versión vigente o de un
-  plan vacío. Los borradores guardados se pueden continuar desde su pestaña.
-  La publicación incluye el contenido validado en el batch que cambia la
-  versión vigente. Los IDs no dependen del nombre ni de la posición.
+- **Borradores de la semana 2**: «Editar» reabre un borrador existente o parte
+  de la versión vigente o de un plan vacío. El primer guardado o publicación
+  crea la versión. La publicación guarda el contenido validado y confirma
+  explícitamente cualquier cambio de versión vigente desde el origen del
+  borrador. Los IDs no dependen del nombre ni de la posición.
 - **Copiar entre clientes**: el origen es la versión vigente del mismo
   entrenador. El destino recibe el contenido en un borrador independiente,
-  sin guardar una referencia entre fichas.
+  que requiere fijar la fecha de inicio del bloque si es una rutina.
 - **Campos de pauta**: los grupos de series se introducen como «1 x 6-9 ·
   2 x 9-12». Los cambios de RIR se introducen como «1: 1 · 3: 0» (semana
   del bloque y RIR). La dieta conserva las kcal declaradas y usa el cálculo

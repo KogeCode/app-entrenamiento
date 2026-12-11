@@ -357,7 +357,11 @@ class RoutineEditor extends StatelessWidget {
                   EditRow(
                     title:
                         '${exercise.order}. ${exercise.name}${exercise.variant == null ? '' : ' · ${exercise.variant}'}',
-                    subtitle: exercise.workingSets.join(' · '),
+                    subtitle: [
+                      exercise.workingSets.join(' · '),
+                      if (exercise.notes.trim().isNotEmpty)
+                        'Comentario del entrenador: ${exercise.notes}',
+                    ].join('\n'),
                     onEdit: () => _exercise(context, index, slotIndex),
                     onDelete: () => _exercises(
                       index,
@@ -450,7 +454,11 @@ Future<ExerciseSlot?> _editExercise(
       },
     ),
     PlanField.toggle('Unilateral', existing?.unilateral ?? false),
-    PlanField.text('Notas', existing?.notes ?? '', lines: 3),
+    PlanField.text(
+      'Comentario del entrenador',
+      existing?.notes ?? '',
+      lines: 3,
+    ),
   ],
   (values) => ExerciseSlot(
     id: existing?.id ?? newPlanItemId(),
@@ -467,7 +475,7 @@ Future<ExerciseSlot?> _editExercise(
     intensity: PlanInput.intensity(values.text('RIR por semana')),
     loadUnit: values.get('Unidad de carga'),
     unilateral: values.get('Unilateral'),
-    notes: values.text('Notas'),
+    notes: values.text('Comentario del entrenador'),
     exerciseKey: existing?.exerciseKey,
   ),
 );
