@@ -6,10 +6,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'clients_page.dart' show StatusChip;
+import 'plans/client_plan_tab.dart';
 
-/// Ficha del cliente: seguimiento semanal y planes vigentes.
-/// TODO(semana 2): editores de rutina y dieta con borrador, previsualización
-/// y publicación (CoachRepository.createDraft/updateDraft/publish).
+/// Ficha del cliente: seguimiento semanal y edición de planes.
 class ClientDetailPage extends ConsumerWidget {
   const ClientDetailPage({super.key, required this.clientId});
 
@@ -44,8 +43,8 @@ class ClientDetailPage extends ConsumerWidget {
               : TabBarView(
                   children: [
                     _TrackingTab(clientId: clientId),
-                    _RoutineTab(clientId: clientId),
-                    _DietTab(clientId: clientId),
+                    RoutinePlanTab(profile: p),
+                    DietPlanTab(profile: p),
                   ],
                 ),
         ),
@@ -255,117 +254,6 @@ class _WeekCardState extends ConsumerState<_WeekCard> {
           ],
         ),
       ),
-    );
-  }
-}
-
-class _RoutineTab extends ConsumerWidget {
-  const _RoutineTab({required this.clientId});
-
-  final String clientId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AsyncView(
-      value: ref.watch(activeRoutineProvider(clientId)),
-      builder: (version) {
-        if (version == null) {
-          return const Center(child: Text('Sin rutina publicada.'));
-        }
-        final r = version.content;
-        final theme = Theme.of(context);
-        return ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              '${r.title} · versión ${version.number}',
-              style: theme.textTheme.titleLarge,
-            ),
-            if (version.publishedAt != null)
-              Text('Publicada el ${shortDate(version.publishedAt!.toLocal())}'),
-            const SizedBox(height: 8),
-            Text(
-              [
-                for (var d = 1; d <= 7; d++)
-                  '${weekdayName(d)}: ${r.schedule[d] == null ? 'descanso' : r.sessionById(r.schedule[d]!)?.name ?? '?'}',
-              ].join(' · '),
-            ),
-            if (r.cardio != null || r.dailyStepsTarget != null)
-              Text(
-                [
-                  if (r.cardio != null) 'Cardio: ${r.cardio}',
-                  if (r.dailyStepsTarget != null)
-                    'Pasos: ${thousands(r.dailyStepsTarget!)}/día',
-                ].join(' · '),
-              ),
-            const SizedBox(height: 16),
-            for (final s in r.sessions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: SectionCard(
-                  title: s.name,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final e in s.exercises)
-                        Text(
-                          '${e.order}. ${e.name}${e.variant == null ? '' : ' (${e.variant})'} — '
-                          '${e.workingSets.join(' · ')} · ${e.rest.display}',
-                        ),
-                    ],
-                  ),
-                ),
-              ),
-          ],
-        );
-      },
-    );
-  }
-}
-
-class _DietTab extends ConsumerWidget {
-  const _DietTab({required this.clientId});
-
-  final String clientId;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return AsyncView(
-      value: ref.watch(activeDietProvider(clientId)),
-      builder: (version) {
-        if (version == null) {
-          return const Center(child: Text('Sin dieta publicada.'));
-        }
-        final d = version.content;
-        final theme = Theme.of(context);
-        Widget day(String title, DietDay day) => SectionCard(
-          title: '$title · ${thousands(day.kcal)} kcal · ${day.macros}',
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final m in day.meals)
-                Text(
-                  '${m.name}${m.label == null ? '' : ' (${m.label})'}: '
-                  '${m.groups.map((g) => g.options.map((o) => o.display).join(' / ')).join(' + ')}',
-                ),
-            ],
-          ),
-        );
-        return ListView(
-          padding: const EdgeInsets.all(24),
-          children: [
-            Text(
-              '${d.title} · versión ${version.number}',
-              style: theme.textTheme.titleLarge,
-            ),
-            if (d.phase.isNotEmpty) Text('Fase: ${d.phase}'),
-            const SizedBox(height: 16),
-            day('Entreno', d.training),
-            const SizedBox(height: 12),
-            day('Descanso', d.rest),
-          ],
-        );
-      },
     );
   }
 }

@@ -53,6 +53,24 @@ class CoachRepository {
         'archived': archived,
       });
 
+  /// Historial de un plan de un cliente del entrenador, incluidos borradores.
+  Stream<List<PlanVersion<T>>> watchVersions<T>(
+    String clientId,
+    PlanKind kind,
+    T Function(Map<String, Object?>) parse,
+  ) => _db
+      .collection('clients')
+      .doc(clientId)
+      .collection(kind.collection)
+      .orderBy('number', descending: true)
+      .snapshots()
+      .map(
+        (query) => [
+          for (final doc in query.docs)
+            PlanVersion.fromJson(doc.id, kind, docData(doc), parse),
+        ],
+      );
+
   /// Duplica una versión (o crea una vacía) como borrador editable.
   Future<String> createDraft({
     required String clientId,
@@ -96,15 +114,18 @@ class CoachRepository {
       .update({'content': content});
 
   /// Publica el borrador y lo convierte en la versión vigente en una sola
-  /// escritura atómica (las reglas exigen ambas cosas a la vez).
+  /// escritura atómica (las reglas exigen ambas cosas a la vez). Si se
+  /// pasa [content], publica exactamente la pauta validada por el editor.
   Future<void> publish({
     required String clientId,
     required PlanKind kind,
     required String versionId,
+    Map<String, Object?>? content,
   }) {
     final client = _db.collection('clients').doc(clientId);
     final batch = _db.batch()
       ..update(client.collection(kind.collection).doc(versionId), {
+        'content': ?content,
         'status': VersionStatus.published.name,
         'publishedAt': FieldValue.serverTimestamp(),
         'publishedBy': _auth.currentUser!.uid,

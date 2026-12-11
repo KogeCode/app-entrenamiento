@@ -206,6 +206,64 @@ class Diet {
 
   DietDay forType(DayType type) => type == DayType.training ? training : rest;
 
+  /// Devuelve las incoherencias que impiden publicar la pauta.
+  List<String> validate() {
+    final problems = <String>[];
+    if (title.trim().isEmpty) problems.add('Falta el título de la dieta.');
+    if (!_validAmount(waterLiters)) problems.add('Revisa la cantidad de agua.');
+    if (!_validAmount(saltGrams)) problems.add('Revisa la cantidad de sal.');
+    _validateDay('Entreno', training, problems);
+    _validateDay('Descanso', rest, problems);
+    return problems;
+  }
+
+  static bool _validAmount(double? value) =>
+      value == null || (value.isFinite && value >= 0);
+
+  static void _validateDay(String label, DietDay day, List<String> problems) {
+    if (day.kcal <= 0) {
+      problems.add('$label: las kcal deben ser mayores que cero.');
+    }
+    final macros = day.macros;
+    if (![macros.protein, macros.fat, macros.carbs].every(_validAmount) ||
+        !macros.computedKcal.isFinite) {
+      problems.add('$label: los macros deben ser cantidades válidas.');
+    }
+    if (day.meals.isEmpty) problems.add('$label: añade al menos una comida.');
+    final ids = <String>{};
+    for (final meal in day.meals) {
+      final name = '$label · ${meal.name}';
+      if (meal.name.trim().isEmpty) {
+        problems.add('$label: hay una comida sin nombre.');
+      }
+      if (!ids.add(meal.id)) problems.add('$name: comida duplicada.');
+      if (meal.groups.isEmpty) problems.add('$name: sin grupos de alimentos.');
+      for (final (index, group) in meal.groups.indexed) {
+        final groupName = '$name · grupo ${index + 1}';
+        if (group.options.isEmpty) {
+          problems.add('$name: grupo ${index + 1} sin alternativas.');
+        }
+        for (final option in group.options) {
+          if (option.name.trim().isEmpty) {
+            problems.add('$groupName: hay un alimento sin nombre.');
+          }
+          if (!_validAmount(option.quantity) ||
+              (option.quantity != null &&
+                  (option.quantity == 0 || option.unit.trim().isEmpty))) {
+            problems.add(
+              '$groupName: revisa la cantidad y la unidad de ${option.name}.',
+            );
+          }
+        }
+      }
+    }
+    for (final dose in day.supplements) {
+      if (dose.text.trim().isEmpty) {
+        problems.add('$label: hay un suplemento sin indicaciones.');
+      }
+    }
+  }
+
   Map<String, Object?> toJson() => compact({
     'title': title,
     'phase': phase,

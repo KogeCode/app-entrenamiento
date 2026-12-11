@@ -95,6 +95,7 @@ service cloud.firestore {
       }
 
       // ---------- Versiones de rutina y dieta ----------
+      // El historial sin filtro por estado es exclusivo del entrenador.
       function versionRead(clientId) {
         return isCoachOf(clientId) || (isClientSelf(clientId) && resource.data.status == 'published');
       }

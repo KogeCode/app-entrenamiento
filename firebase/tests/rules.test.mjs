@@ -12,6 +12,7 @@ import {
   doc,
   getDoc,
   getDocs,
+  orderBy,
   query,
   serverTimestamp,
   setDoc,
@@ -114,6 +115,25 @@ describe("planes", () => {
     }));
   });
 
+  test("el historial ordenado incluye borradores solo para el entrenador responsable", async () => {
+    const history = (who, kind) =>
+      query(collection(db(who), `clients/client-1/${kind}Versions`), orderBy("number", "desc"));
+    await env.withSecurityRulesDisabled((ctx) =>
+      setDoc(doc(ctx.firestore(), "clients/client-1/dietVersions/d1"), {
+        number: 1, status: "draft", content: { title: "Dieta demo" }, createdBy: COACH.uid,
+      }));
+    const routine = await assertSucceeds(getDocs(history(COACH, "routine")));
+    if (routine.docs.map((version) => version.id).join(",") !== "v2,v1") {
+      throw new Error("el historial no incluye el borrador antes de la versión publicada");
+    }
+    const diet = await assertSucceeds(getDocs(history(COACH, "diet")));
+    if (diet.docs[0]?.id !== "d1") throw new Error("falta la dieta del historial");
+    for (const kind of ["routine", "diet"]) {
+      await assertFails(getDocs(history(CLIENT, kind)));
+      await assertFails(getDocs(history(OTHER_COACH, kind)));
+    }
+  });
+
   test("el entrenador crea un borrador y lo publica junto con la versión vigente", async () => {
     const coach = db(COACH);
     await assertSucceeds(setDoc(doc(coach, "clients/client-1/routineVersions/v3"), {
@@ -122,12 +142,19 @@ describe("planes", () => {
     }));
     const batch = writeBatch(coach);
     batch.update(doc(coach, "clients/client-1/routineVersions/v3"), {
+      content: { title: "v3 editada" },
       status: "published", publishedAt: serverTimestamp(), publishedBy: "coach-1",
     });
     batch.update(doc(coach, "clients/client-1"), {
       activeRoutineVersionId: "v3", routinePublishedAt: serverTimestamp(),
     });
     await assertSucceeds(batch.commit());
+    const published = await assertSucceeds(
+      getDoc(doc(db(CLIENT), "clients/client-1/routineVersions/v3")),
+    );
+    if (published.data().content.title !== "v3 editada") {
+      throw new Error("el cliente no recibe el contenido guardado al publicar");
+    }
   });
 
   test("no se publica sin mover la versión vigente, ni se apunta a un borrador", async () => {
