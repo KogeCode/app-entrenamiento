@@ -14,3 +14,22 @@ Actualizado el 11 de diciembre de 2026.
 - **Semana 3.** Tratar el comentario del entrenador como parte esencial de cada ejercicio. La pantalla de registro de series debe mostrarlo con la etiqueta «Comentario del entrenador», tamaño normal y buen contraste cuando exista. Conservar el aviso no bloqueante al validar y publicar, y el recordatorio al copiar entre clientes. [Hoja de ruta del rediseño](https://github.com/KogeCode/app-entrenamiento/blob/codex/diseno-organico/docs/ROADMAP.md)
 - **Semana 4.** Implementar hasta cuatro fotos opcionales por control (frente, perfil, espalda y otra), desde cámara o galería, editables hasta que el control esté revisado. El entrenador podrá verlas en la ficha y comparar dos semanas por pose. Reescalar a un máximo de 1600 px en el lado largo, usar JPEG al 80 %, retirar EXIF y GPS, y reintentar al recuperar la conexión. Respetar el modelo y los permisos previstos, leer con `getData()` autenticado, evitar enlaces públicos y probar las reglas en el emulador. La Cloud Function de borrado de cuenta debe eliminar las fotos. La estimación queda en 26-37 h para la semana 4 y 120-170 h en total. [Plan](https://github.com/KogeCode/app-entrenamiento/blob/codex/fotos-control/docs/PLAN.md) · [Modelo de datos](https://github.com/KogeCode/app-entrenamiento/blob/codex/fotos-control/docs/DATA_MODEL.md) · [Hoja de ruta](https://github.com/KogeCode/app-entrenamiento/blob/codex/fotos-control/docs/ROADMAP.md)
 - **Semana 6.** El consentimiento explícito debe mencionar las fotos de progreso antes del piloto real. El borrado de cuenta debe incluirlas.
+
+## Traspaso de Claude: semana 3 (`claude/semana-3`)
+
+- La rama parte de `main` e incluye fusionadas `codex/diseno-organico` y
+  `codex/fotos-control` (verificadas: análisis, 28 pruebas de dominio,
+  4 del cliente, 11 del panel y 22 de Firebase).
+- **Registro de series** en la app del cliente (`workout_page.dart`): empezar
+  o retomar la sesión desde Hoy y Entreno, series por lado, carga de partida
+  de la última sesión, comparación, historial por ejercicio, comentario del
+  entrenador en cada ejercicio (`CoachComment` en `packages/ui`) y estado
+  «Sin enviar»/«Guardada». Dominio en `packages/core/lib/src/workout_plan.dart`.
+- **Reglas** de `sessions` y `setLogs` endurecidas, con pruebas. El seed
+  incluye tres sesiones ficticias con series.
+- Probado en navegador contra los emuladores: con red, sin red, empezando la
+  sesión sin red y recargando la app. Falta probar en iPhone y Android reales.
+- La app del cliente queda en español (`flutter_localizations`), como el panel.
+- **Siguiente**: semana 4 (control semanal, fotos de progreso, gráficas,
+  CSV). El panel aún no muestra las sesiones registradas: añadirlo en la
+  ficha de seguimiento de la semana 4.

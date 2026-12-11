@@ -37,8 +37,8 @@ Los clientes, con la función `inviteClient`.
 | `routineVersions/{id}` | auto | `number`, `status` (`draft`/`published`), `content` (= `Routine.toJson()`), `createdBy/At`, `publishedBy/At`, `basedOn` | Entrenador | Entrenador; cliente solo `published` |
 | `dietVersions/{id}` | auto | Ídem con `Diet.toJson()` | Entrenador | Ídem |
 | `dailyLogs/{yyyy-MM-dd}` | fecha local | `weightKg`, `steps`, `cardioMinutes`, `vacation`, `updatedAt` | Cliente | Cliente y entrenador |
-| `sessions/{id}` | auto | `routineVersionId`, `sessionId`, `date`, `startedAt`, `completedAt`, `updatedAt` | Cliente | Cliente y entrenador |
-| `setLogs/{id}` | `SetLog.idFor(...)` determinista | serie registrada (ver `SetLog`) | Cliente | Cliente y entrenador |
+| `sessions/{id}` | auto (generado en el móvil) | `routineVersionId`, `sessionId`, `date`, `startedAt`, `completedAt`, `updatedAt` | Cliente; tras crearla solo `completedAt` | Cliente y entrenador |
+| `setLogs/{id}` | `SetLog.idFor(...)` determinista, comprobado por las reglas | serie registrada (ver `SetLog`); su sesión debe existir | Cliente | Cliente y entrenador |
 | `checkIns/{yyyy-MM-dd}` | lunes de la semana | `answers`, `status`, `blockWeek`, `sleepHours`, `satisfaction`, `comments`, `submittedAt`, `reviewedAt` | Cliente (hasta revisado); entrenador solo `status → reviewed` | Cliente y entrenador |
 | `feedback/{yyyy-MM-dd}` | lunes de la semana | `message`, `publishedBy`, `publishedAt` | Entrenador | Cliente y entrenador |
 

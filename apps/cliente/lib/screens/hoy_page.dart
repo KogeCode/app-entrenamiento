@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'journal_art.dart';
+import 'workout_page.dart';
 
 /// Resumen del día: sesión que toca, dieta del día, peso y control semanal.
 class HoyPage extends ConsumerWidget {
@@ -23,6 +24,7 @@ class HoyPage extends ConsumerWidget {
     final diet = dietValue.value?.content;
     final logs = ref.watch(recentDailyLogsProvider(clientId)).value ?? const [];
     final checkIns = ref.watch(checkInsProvider(clientId)).value ?? const [];
+    final resumable = ref.watch(resumableSessionProvider(clientId));
     final theme = Theme.of(context);
 
     final session = routine?.sessionFor(today);
@@ -94,7 +96,18 @@ class HoyPage extends ConsumerWidget {
                   color: const Color(0xFFFFF1E8),
                 ),
               ),
-              if (session != null) ...[
+              if (resumable != null) ...[
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => openWorkout(
+                    context,
+                    clientId: clientId,
+                    session: resumable,
+                  ),
+                  icon: const Icon(Icons.play_arrow_rounded, size: 19),
+                  label: const Text('Continuar sesión'),
+                ),
+              ] else if (session != null) ...[
                 const SizedBox(height: 16),
                 FilledButton.icon(
                   onPressed: () => onNavigate(1),

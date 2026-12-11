@@ -2,15 +2,24 @@ import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'client_theme.dart';
+import 'coach_comment.dart';
 import 'common.dart';
 import 'theme.dart';
 
 /// Pauta de las sesiones. Por defecto muestra la de hoy.
 class RoutineView extends StatefulWidget {
-  const RoutineView({super.key, required this.routine, required this.today});
+  const RoutineView({
+    super.key,
+    required this.routine,
+    required this.today,
+    this.header,
+  });
 
   final Routine? routine;
   final LocalDate today;
+
+  /// Contenido opcional encima de la pauta (p. ej. empezar la sesión).
+  final Widget? header;
 
   @override
   State<RoutineView> createState() => _RoutineViewState();
@@ -35,6 +44,10 @@ class _RoutineViewState extends State<RoutineView> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
       children: [
+        if (widget.header case final header?) ...[
+          header,
+          const SizedBox(height: 16),
+        ],
         Wrap(
           spacing: 8,
           runSpacing: 8,
@@ -136,25 +149,7 @@ class _ExerciseEntry extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Semantics(
-              label: 'Ejercicio ${exercise.order}',
-              excludeSemantics: true,
-              child: Container(
-                constraints: const BoxConstraints(minWidth: 29, minHeight: 29),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(7),
-                ),
-                padding: const EdgeInsets.all(5),
-                child: Text(
-                  exercise.order,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.onPrimaryContainer,
-                  ),
-                ),
-              ),
-            ),
+            ExerciseBadge(order: exercise.order),
             const SizedBox(width: 11),
             Expanded(
               child: Column(
@@ -189,34 +184,7 @@ class _ExerciseEntry extends StatelessWidget {
                   ),
                   if (exercise.hasCoachComment) ...[
                     const SizedBox(height: 12),
-                    DecoratedBox(
-                      decoration: BoxDecoration(
-                        color: theme.colorScheme.primaryContainer,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Comentario del entrenador',
-                              style: theme.textTheme.titleSmall?.copyWith(
-                                color: theme.colorScheme.onPrimaryContainer,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              exercise.notes.trim(),
-                              style: theme.textTheme.bodyMedium?.copyWith(
-                                color: theme.colorScheme.onPrimaryContainer,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                    CoachComment(exercise: exercise),
                   ],
                 ],
               ),
