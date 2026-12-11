@@ -1,0 +1,10 @@
+name: entrenamiento_core
+description: Modelos y lógica de dominio compartidos por la app del cliente y el panel del entrenador. Dart puro, sin Flutter ni Firebase.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.14.3
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.25.6

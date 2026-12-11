@@ -1,0 +1,94 @@
+// Test de integración de las Cloud Functions de cuentas contra los emuladores
+// de Auth, Firestore y Functions:
+//   cd firebase && npx firebase emulators:exec --only auth,firestore,functions "npm --prefix tests test"
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { deleteApp as deleteAdminApp, initializeApp as initAdmin } from "firebase-admin/app";
+import { getAuth as getAdminAuth } from "firebase-admin/auth";
+import { getFirestore as getAdminDb } from "firebase-admin/firestore";
+import { deleteApp, initializeApp } from "firebase/app";
+import { connectAuthEmulator, getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
+
+const PROJECT_ID = "demo-app-entrenamiento";
+process.env.FIREBASE_AUTH_EMULATOR_HOST ??= "127.0.0.1:9099";
+process.env.FIRESTORE_EMULATOR_HOST ??= "127.0.0.1:8080";
+
+const adminApp = initAdmin({ projectId: PROJECT_ID }, "admin-tests");
+const adminAuth = getAdminAuth(adminApp);
+const adminDb = getAdminDb(adminApp);
+
+const app = initializeApp({ projectId: PROJECT_ID, apiKey: "demo-key" }, "client-tests");
+const auth = getAuth(app);
+connectAuthEmulator(auth, `http://${process.env.FIREBASE_AUTH_EMULATOR_HOST}`, { disableWarnings: true });
+const functions = getFunctions(app, "europe-west1");
+connectFunctionsEmulator(functions, "127.0.0.1", 5001);
+const call = (name, data) => httpsCallable(functions, name)(data).then((r) => r.data);
+
+const COACH = { email: "coach-fn@demo.test", password: "demo-entrenador" };
+const NEW_CLIENT = "nuevo-cliente@demo.test";
+
+before(async () => {
+  for (const email of [COACH.email, NEW_CLIENT]) {
+    const u = await adminAuth.getUserByEmail(email).catch(() => null);
+    if (u) await adminAuth.deleteUser(u.uid);
+  }
+  const coach = await adminAuth.createUser({ ...COACH, displayName: "Coach FN" });
+  await adminAuth.setCustomUserClaims(coach.uid, { role: "coach" });
+  COACH.uid = coach.uid;
+});
+
+after(async () => {
+  await signOut(auth).catch(() => undefined);
+  await deleteApp(app);
+  await deleteAdminApp(adminApp);
+});
+
+test("solo el entrenador puede invitar", async () => {
+  await signOut(auth);
+  await assert.rejects(call("inviteClient", { email: NEW_CLIENT, displayName: "X" }), /unauthenticated|Inicia sesión/i);
+});
+
+test("invitación → activación → baja → reactivación", async () => {
+  await signInWithEmailAndPassword(auth, COACH.email, COACH.password);
+  await assert.rejects(call("inviteClient", { email: "no-es-correo", displayName: "X" }), /Correo no válido/);
+
+  const { clientId } = await call("inviteClient", { email: NEW_CLIENT, displayName: "Cliente Nuevo" });
+  const user = await adminAuth.getUser(clientId);
+  assert.deepEqual(user.customClaims, { role: "client", coachId: COACH.uid });
+  assert.equal(user.emailVerified, false);
+  assert.equal(user.passwordHash, undefined, "la cuenta nace sin contraseña");
+  const ficha = (await adminDb.doc(`clients/${clientId}`).get()).data();
+  assert.equal(ficha.status, "invited");
+  assert.equal(ficha.coachId, COACH.uid);
+
+  await assert.rejects(call("inviteClient", { email: NEW_CLIENT, displayName: "Otra vez" }), /Ya existe/);
+
+  // Simula que el cliente fija su contraseña desde el enlace del correo.
+  await adminAuth.updateUser(clientId, { password: "contraseña-cliente" });
+  await signInWithEmailAndPassword(auth, NEW_CLIENT, "contraseña-cliente");
+  await assert.rejects(call("inviteClient", { email: "otro@demo.test", displayName: "X" }), /Solo el entrenador/);
+  assert.equal((await call("confirmActivation", {})).status, "activated");
+  assert.equal((await call("confirmActivation", {})).status, "already-active");
+  assert.equal((await adminAuth.getUser(clientId)).emailVerified, true);
+  assert.equal((await adminDb.doc(`clients/${clientId}`).get()).get("status"), "active");
+
+  await signInWithEmailAndPassword(auth, COACH.email, COACH.password);
+  await call("setClientArchived", { clientId, archived: true });
+  assert.equal((await adminAuth.getUser(clientId)).disabled, true);
+  assert.equal((await adminDb.doc(`clients/${clientId}`).get()).get("status"), "archived");
+  await assert.rejects(signInWithEmailAndPassword(auth, NEW_CLIENT, "contraseña-cliente"), /user-disabled/);
+
+  await signInWithEmailAndPassword(auth, COACH.email, COACH.password);
+  await call("setClientArchived", { clientId, archived: false });
+  assert.equal((await adminAuth.getUser(clientId)).disabled, false);
+  assert.equal((await adminDb.doc(`clients/${clientId}`).get()).get("status"), "active");
+});
+
+test("un entrenador no puede dar de baja clientes ajenos", async () => {
+  const other = await adminAuth.createUser({ email: `otro-coach-${Date.now()}@demo.test`, password: "demo-otro" });
+  await adminAuth.setCustomUserClaims(other.uid, { role: "coach" });
+  await signInWithEmailAndPassword(auth, other.email, "demo-otro");
+  const client = await adminAuth.getUserByEmail(NEW_CLIENT);
+  await assert.rejects(call("setClientArchived", { clientId: client.uid, archived: true }), /no encontrado/);
+});

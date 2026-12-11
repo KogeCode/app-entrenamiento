@@ -1,0 +1,18 @@
+{
+  "name": "entrenamiento-functions",
+  "private": true,
+  "description": "Gestión de cuentas en servidor: invitaciones, activación y bajas.",
+  "main": "lib/index.js",
+  "engines": { "node": "22" },
+  "scripts": {
+    "build": "tsc",
+    "lint": "tsc --noEmit"
+  },
+  "dependencies": {
+    "firebase-admin": "^14.6.0",
+    "firebase-functions": "^7.4.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3"
+  }
+}

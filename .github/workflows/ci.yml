@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  flutter:
+    name: Dart y Flutter
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Formato
+        run: dart format --output=none --set-exit-if-changed packages apps/cliente/lib apps/cliente/test apps/panel/lib
+      - name: Análisis
+        run: |
+          for d in packages/core packages/datos packages/ui apps/cliente apps/panel; do
+            (cd "$d" && flutter analyze --fatal-infos)
+          done
+      - name: Tests de dominio
+        run: cd packages/core && dart test
+      - name: Tests de widgets
+        run: cd apps/cliente && flutter test
+      - name: Compilar panel web
+        run: cd apps/panel && flutter build web --no-web-resources-cdn --dart-define=USE_EMULATOR=true
+
+  firebase:
+    name: Reglas y funciones (emulador)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - run: cd firebase/functions && npm ci && npm run build
+      - run: cd firebase/tests && npm ci
+      - name: Tests en el emulador
+        run: cd firebase && npx --yes firebase-tools@15 emulators:exec --only auth,firestore,functions "npm --prefix tests test"

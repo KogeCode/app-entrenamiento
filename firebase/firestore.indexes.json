@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "setLogs",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "exerciseKey", "order": "ASCENDING" },
+        { "fieldPath": "date", "order": "DESCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "clients",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "coachId", "order": "ASCENDING" },
+        { "fieldPath": "displayName", "order": "ASCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

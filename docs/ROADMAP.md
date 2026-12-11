@@ -1,0 +1,61 @@
+# Hoja de ruta
+
+Plan completo: [PLAN.md](PLAN.md). Marca las tareas al terminarlas y añade
+debajo cualquier decisión tomada.
+
+## Semana 1 · Proyecto, permisos e invitaciones
+
+- [x] Monorepo con pub workspace (`packages/core`, `packages/datos`, `packages/ui`, `apps/cliente`, `apps/panel`)
+- [x] Modelos de dominio y lógica con tests (calendario semanal, semana del bloque, RIR por semana, media semanal con vacaciones, estados del control, comparación de series)
+- [x] Datos ficticios en `seed/` y script de carga en los emuladores
+- [x] Reglas de Firestore con 18 tests en el emulador
+- [x] Cloud Functions de invitación, activación y baja, con test de integración
+- [x] App del cliente: inicio de sesión, recuperación de contraseña, activación, Hoy, Entreno (solo lectura), Dieta, Progreso (pesaje, pasos, cardio y vacaciones)
+- [x] Panel: inicio de sesión, clientes (buscar, invitar, reenviar, baja/reactivar), ficha con seguimiento, controles, feedback y vista de rutina y dieta
+- [x] CI en GitHub Actions
+- [ ] Crear los proyectos de Firebase `dev` y `prod` y ejecutar `flutterfire configure` en ambas apps (ver README)
+- [ ] Crear la cuenta del entrenador con `firebase/tests/create-coach.mjs` en `dev`
+- [ ] Personalizar la plantilla del correo de restablecimiento en Firebase Auth como «Activa tu cuenta» (texto en español)
+
+## Semana 2 · Panel: editores y publicación
+
+- [ ] Editor de rutina: sesiones, ejercicios (orden, variante, series de aproximación, grupos de series efectivas, descanso, RIR por semana, unidad de carga, unilateral, notas), calendario semanal, cardio, pasos e indicaciones generales
+- [ ] Editor de dieta: comidas, grupos de alternativas, cantidades, macros y kcal declaradas por tipo de día, suplementación por momento, agua, sal y recomendaciones
+- [ ] Borradores: duplicar la versión vigente (`CoachRepository.createDraft`), guardar (`updateDraft`), validar (`Routine.validate`) y publicar (`publish`)
+- [ ] Previsualización «como en el móvil» reutilizando los widgets de la app del cliente (moverlos a `packages/ui`)
+- [ ] Copiar la estructura de rutina/dieta de un cliente a otro
+- [ ] Historial de versiones por cliente
+
+## Semana 3 · App del cliente: entreno y sin conexión
+
+- [ ] Iniciar sesión de entreno (`sessions/`), fijando `routineVersionId` para conservar la pauta aunque se publique un cambio
+- [ ] Registrar series (kg, reps, RIR real, por lado) con `SetLog.idFor` y estado pendiente/sincronizado (`SnapshotMetadata.hasPendingWrites`)
+- [ ] Comparación con la última serie equivalente (`compareWithPrevious`) y historial por ejercicio (índice `setLogs: exerciseKey + date`)
+- [ ] Retomar una sesión empezada tras cerrar la app
+- [ ] Probar en iPhone y Android en modo avión
+
+## Semana 4 · Control semanal y seguimiento
+
+- [ ] Formulario del control (catálogo de `coaches/{id}.checkInFields` o `defaultCheckInFields`), editable hasta revisado
+- [ ] Gráficas de peso medio y pasos en app y panel
+- [ ] Exportar CSV de la ficha desde el panel
+- [ ] Notificaciones (opcional): control pendiente, feedback nuevo
+
+## Semana 5 · Beta (con datos ficticios)
+
+- [ ] TestFlight y prueba cerrada de Google Play
+- [ ] Si la cuenta de Google Play es personal y reciente: reclutar los probadores exigidos (12 durante 14 días según los requisitos vigentes al redactar el plan)
+- [ ] Pruebas de aislamiento, activación, publicación y sin red en dispositivos reales
+
+## Semana 6 · Publicación
+
+- [ ] Iconos, nombre comercial, capturas, fichas de privacidad (datos de salud), acceso de revisión para Apple y Google
+- [ ] Acceso para solicitar el borrado de la cuenta desde la app
+- [ ] Consentimiento explícito para datos de salud y documento de tratamiento de datos antes del piloto real
+
+## Decisiones
+
+- **Identificadores de app**: `com.kogecode.entrenamiento.cliente` (Android e iOS). Cambiarlos antes de la primera subida si se publica con la marca del entrenador.
+- **Correo de activación**: se usa el correo de restablecimiento de contraseña de Firebase Auth (sin servidor de correo propio). Si se quiere un correo con marca, añadir la extensión «Trigger Email» y generar el enlace en `inviteClient`.
+- **Panel web**: se compila con `--no-web-resources-cdn` para no depender del CDN de CanvasKit.
+- **Datos reales**: nunca en el repositorio ni en pruebas. Solo en el proyecto `prod`, tras el consentimiento.

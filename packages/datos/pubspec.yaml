@@ -1,0 +1,21 @@
+name: entrenamiento_datos
+description: Acceso a Firebase (Auth, Firestore, Functions) compartido por la app del cliente y el panel.
+publish_to: none
+version: 0.1.0
+resolution: workspace
+environment:
+  sdk: ^3.14.3
+dependencies:
+  flutter:
+    sdk: flutter
+  entrenamiento_core:
+    path: ../core
+  firebase_core: ^5.2.0
+  firebase_auth: ^7.1.0
+  cloud_firestore: ^7.2.0
+  cloud_functions: ^7.1.0
+  flutter_riverpod: ^3.5.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0

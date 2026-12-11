@@ -1,0 +1,35 @@
+# Dart / Flutter
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+.idea/
+.vscode/
+pubspec_overrides.yaml
+
+# Node / Firebase
+node_modules/
+firebase/functions/lib/
+firebase-debug.log*
+firestore-debug.log*
+ui-debug.log*
+*.log
+
+# Secretos y configuración local
+.env
+*.keystore
+*.jks
+key.properties
+service-account*.json
+GoogleService-Info.plist
+google-services.json
+
+# Documentos de partida con datos reales: nunca al repositorio
+docs/originales/
+*.originales.pdf
+
+# Generado por docs/build_plan_pdf.py
+docs/plan.html
+
+.DS_Store

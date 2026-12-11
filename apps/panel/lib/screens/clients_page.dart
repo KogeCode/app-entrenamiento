@@ -1,0 +1,368 @@
+import 'package:entrenamiento_core/entrenamiento_core.dart';
+import 'package:entrenamiento_datos/entrenamiento_datos.dart';
+import 'package:entrenamiento_ui/entrenamiento_ui.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Lista de clientes: buscar, invitar, reenviar activación y dar de baja.
+class ClientsPage extends ConsumerStatefulWidget {
+  const ClientsPage({super.key});
+
+  @override
+  ConsumerState<ClientsPage> createState() => _ClientsPageState();
+}
+
+class _ClientsPageState extends ConsumerState<ClientsPage> {
+  String _query = '';
+  bool _showArchived = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final session = ref.watch(sessionProvider).value;
+    if (session == null) return const LoadingScreen();
+    if (!session.isCoach) {
+      return MessageScreen(
+        message: 'Esta cuenta no es de entrenador.',
+        action: TextButton(
+          onPressed: () => ref.read(authRepositoryProvider).signOut(),
+          child: const Text('Cerrar sesión'),
+        ),
+      );
+    }
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Clientes'),
+        actions: [
+          TextButton(
+            onPressed: () => ref.read(authRepositoryProvider).signOut(),
+            child: Text('Cerrar sesión (${session.email})'),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => showDialog<void>(
+          context: context,
+          builder: (_) => const InviteDialog(),
+        ),
+        icon: const Icon(Icons.person_add),
+        label: const Text('Invitar cliente'),
+      ),
+      body: AsyncView(
+        value: ref.watch(coachClientsProvider(session.uid)),
+        builder: (clients) {
+          final q = _query.toLowerCase();
+          final visible = clients
+              .where((c) => _showArchived || c.status != ClientStatus.archived)
+              .where(
+                (c) =>
+                    q.isEmpty ||
+                    c.displayName.toLowerCase().contains(q) ||
+                    c.email.toLowerCase().contains(q),
+              )
+              .toList();
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    SizedBox(
+                      width: 320,
+                      child: TextField(
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(Icons.search),
+                          hintText: 'Buscar por nombre o correo',
+                          isDense: true,
+                        ),
+                        onChanged: (v) => setState(() => _query = v),
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    FilterChip(
+                      label: const Text('Mostrar bajas'),
+                      selected: _showArchived,
+                      onSelected: (v) => setState(() => _showArchived = v),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Expanded(
+                  child: visible.isEmpty
+                      ? Center(
+                          child: Text(
+                            clients.isEmpty
+                                ? 'Aún no tienes clientes. Invita al primero.'
+                                : 'Ningún cliente coincide con la búsqueda.',
+                          ),
+                        )
+                      : Card(
+                          child: ListView.separated(
+                            itemCount: visible.length,
+                            separatorBuilder: (_, _) =>
+                                const Divider(height: 1),
+                            itemBuilder: (_, i) =>
+                                _ClientRow(client: visible[i]),
+                          ),
+                        ),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ClientRow extends ConsumerWidget {
+  const _ClientRow({required this.client});
+
+  final ClientProfile client;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final today = ref.watch(todayProvider);
+    final checkIns = ref.watch(checkInsProvider(client.id)).value ?? const [];
+    final lastWeek = today.weekStart.addDays(-7);
+    final logs =
+        ref.watch(recentDailyLogsProvider(client.id)).value ?? const [];
+    final state = checkInStateFor(
+      lastWeek,
+      checkIns.where((c) => c.weekStart == lastWeek).firstOrNull,
+      today,
+      vacationWeek: WeekSummary.compute(lastWeek, logs).isVacation,
+    );
+    final pendingReview = checkIns
+        .where((c) => c.status == CheckInStatus.submitted)
+        .length;
+    final lastPlan = client.lastPlanPublishedAt;
+    return ListTile(
+      onTap: () => context.go('/clientes/${client.id}'),
+      title: Text(client.displayName),
+      subtitle: Text(client.email),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (pendingReview > 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 12),
+              child: Chip(label: Text('$pendingReview por revisar')),
+            ),
+          if (client.status == ClientStatus.active &&
+              state == CheckInState.missed)
+            const Padding(
+              padding: EdgeInsets.only(right: 12),
+              child: Chip(label: Text('Control no enviado')),
+            ),
+          SizedBox(
+            width: 150,
+            child: Text(
+              lastPlan == null
+                  ? 'Sin pauta'
+                  : 'Pauta: ${shortDate(lastPlan.toLocal())}',
+              textAlign: TextAlign.end,
+            ),
+          ),
+          const SizedBox(width: 12),
+          StatusChip(status: client.status),
+          _ClientMenu(client: client),
+        ],
+      ),
+    );
+  }
+}
+
+class StatusChip extends StatelessWidget {
+  const StatusChip({super.key, required this.status});
+
+  final ClientStatus status;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (label, color) = switch (status) {
+      ClientStatus.invited => ('Invitado', scheme.tertiaryContainer),
+      ClientStatus.active => ('Activo', scheme.primaryContainer),
+      ClientStatus.archived => ('Baja', scheme.surfaceContainerHighest),
+    };
+    return Chip(
+      label: Text(label),
+      backgroundColor: color,
+      side: BorderSide.none,
+    );
+  }
+}
+
+class _ClientMenu extends ConsumerWidget {
+  const _ClientMenu({required this.client});
+
+  final ClientProfile client;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final repo = ref.read(coachRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+
+    Future<void> run(Future<void> Function() action, String done) async {
+      try {
+        await action();
+        messenger.showSnackBar(SnackBar(content: Text(done)));
+      } catch (e) {
+        messenger.showSnackBar(
+          SnackBar(content: Text(functionsErrorMessage(e))),
+        );
+      }
+    }
+
+    return PopupMenuButton<String>(
+      onSelected: (action) async {
+        switch (action) {
+          case 'resend':
+            await run(
+              () => repo.resendInvitation(client.email),
+              'Enlace de activación reenviado',
+            );
+          case 'archive':
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: Text('¿Dar de baja a ${client.displayName}?'),
+                content: const Text(
+                  'Perderá el acceso a la app. Sus registros se conservan y puedes reactivarlo después.',
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx, false),
+                    child: const Text('Cancelar'),
+                  ),
+                  FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Dar de baja'),
+                  ),
+                ],
+              ),
+            );
+            if (ok == true) {
+              await run(
+                () => repo.setArchived(client.id, archived: true),
+                'Cliente dado de baja',
+              );
+            }
+          case 'restore':
+            await run(
+              () => repo.setArchived(client.id, archived: false),
+              'Cliente reactivado',
+            );
+        }
+      },
+      itemBuilder: (_) => [
+        if (client.status == ClientStatus.invited)
+          const PopupMenuItem(
+            value: 'resend',
+            child: Text('Reenviar enlace de activación'),
+          ),
+        if (client.status != ClientStatus.archived)
+          const PopupMenuItem(value: 'archive', child: Text('Dar de baja')),
+        if (client.status == ClientStatus.archived)
+          const PopupMenuItem(value: 'restore', child: Text('Reactivar')),
+      ],
+    );
+  }
+}
+
+/// Alta de un cliente: crea la cuenta y envía el enlace de activación.
+class InviteDialog extends ConsumerStatefulWidget {
+  const InviteDialog({super.key});
+
+  @override
+  ConsumerState<InviteDialog> createState() => _InviteDialogState();
+}
+
+class _InviteDialogState extends ConsumerState<InviteDialog> {
+  final _name = TextEditingController();
+  final _email = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    super.dispose();
+  }
+
+  Future<void> _invite() async {
+    if (_name.text.trim().isEmpty || !_email.text.contains('@')) {
+      setState(() => _error = 'Escribe el nombre y un correo válido.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    try {
+      await ref
+          .read(coachRepositoryProvider)
+          .inviteClient(email: _email.text, displayName: _name.text);
+      navigator.pop();
+      messenger.showSnackBar(
+        SnackBar(content: Text('Invitación enviada a ${_email.text.trim()}')),
+      );
+    } catch (e) {
+      setState(() {
+        _busy = false;
+        _error = functionsErrorMessage(e);
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Invitar cliente'),
+      content: SizedBox(
+        width: 400,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Nombre'),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _email,
+              decoration: const InputDecoration(labelText: 'Correo'),
+            ),
+            const SizedBox(height: 12),
+            const Text(
+              'Recibirá un enlace para fijar su contraseña. Después entra en la app con ese correo.',
+            ),
+            if (_error != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.pop(context),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _invite,
+          child: const Text('Enviar invitación'),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,106 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:entrenamiento_cliente/screens/hoy_page.dart';
+import 'package:entrenamiento_cliente/screens/login_page.dart';
+import 'package:entrenamiento_ui/entrenamiento_ui.dart';
+import 'package:entrenamiento_core/entrenamiento_core.dart';
+import 'package:entrenamiento_datos/entrenamiento_datos.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+
+Map<String, Object?> _seed(String name) =>
+    jsonDecode(File('../../seed/$name').readAsStringSync())
+        as Map<String, Object?>;
+
+void main() {
+  testWidgets(
+    'el inicio de sesión valida correo y contraseña antes de llamar a Firebase',
+    (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(theme: buildTheme(), home: const LoginPage()),
+        ),
+      );
+      await tester.tap(find.text('Entrar'));
+      await tester.pump();
+      expect(find.text('Escribe un correo válido'), findsOneWidget);
+      expect(find.text('Escribe tu contraseña'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Hoy muestra la sesión del día, la dieta y la media con datos ficticios',
+    (tester) async {
+      const clientId = 'client-demo-1';
+      final routine = Routine.fromJson(_seed('routine.json'));
+      final diet = Diet.fromJson(_seed('diet.json'));
+      final client =
+          (_seed('accounts.json')['clients'] as List).first
+              as Map<String, Object?>;
+      final logs = [
+        for (final e in (client['dailyLogs'] as Map<String, Object?>).entries)
+          DailyLog.fromJson(e.key, e.value as Map<String, Object?>),
+      ];
+      final profile = ClientProfile(
+        id: clientId,
+        coachId: 'coach-demo',
+        displayName: 'Cliente Demo Uno',
+        email: 'cliente1@demo.test',
+        status: ClientStatus.active,
+        activeRoutineVersionId: 'r1',
+        activeDietVersionId: 'd1',
+        routinePublishedAt: DateTime.utc(2026, 11, 15, 18),
+      );
+      PlanVersion<T> version<T>(T content, PlanKind kind) => PlanVersion(
+        id: 'v1',
+        kind: kind,
+        number: 1,
+        status: VersionStatus.published,
+        content: content,
+        createdBy: 'coach-demo',
+      );
+
+      await tester.binding.setSurfaceSize(const Size(420, 1400));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            todayProvider.overrideWithValue(
+              LocalDate.parse('2026-12-09'),
+            ), // miércoles
+            clientProfileProvider(clientId)
+                .overrideWith((ref) => Stream.value(profile)),
+            activeRoutineProvider(clientId).overrideWith(
+              (ref) => Stream.value(version(routine, PlanKind.routine)),
+            ),
+            activeDietProvider(
+              clientId,
+            ).overrideWith((ref) => Stream.value(version(diet, PlanKind.diet))),
+            recentDailyLogsProvider(clientId)
+                .overrideWith((ref) => Stream.value(logs)),
+            checkInsProvider(clientId)
+                .overrideWith((ref) => Stream.value(const <CheckIn>[])),
+          ],
+          child: MaterialApp(
+            theme: buildTheme(),
+            home: Scaffold(
+              body: HoyPage(clientId: clientId, onNavigate: (_) {}),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('miércoles, 9 de diciembre'), findsOneWidget);
+      expect(find.text('Semana 4 del bloque'), findsOneWidget);
+      expect(find.text('Hoy es día de descanso.'), findsOneWidget);
+      expect(find.text('Día de descanso · 2.050 kcal'), findsOneWidget);
+      expect(find.text('Hoy: 83,9 kg'), findsOneWidget);
+      expect(find.text('Media de la semana: 83,8 kg (3 días)'), findsOneWidget);
+      expect(find.text('Semana pasada: no enviado'), findsOneWidget);
+      expect(find.text('Plan actualizado el 15/11/2026'), findsOneWidget);
+    },
+  );
+}

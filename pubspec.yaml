@@ -1,0 +1,12 @@
+name: app_entrenamiento_workspace
+publish_to: none
+environment:
+  sdk: ^3.14.3
+workspace:
+  - packages/core
+  - packages/datos
+  - packages/ui
+  - apps/cliente
+  - apps/panel
+dev_dependencies:
+  lints: ^6.0.0

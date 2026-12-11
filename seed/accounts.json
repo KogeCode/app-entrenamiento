@@ -1,0 +1,57 @@
+{
+  "_comment": "Cuentas ficticias para el emulador de Firebase. Ninguna corresponde a una persona real.",
+  "coach": { "uid": "coach-demo", "email": "entrenador@demo.test", "password": "demo-entrenador", "displayName": "Entrenador Demo" },
+  "clients": [
+    {
+      "uid": "client-demo-1",
+      "email": "cliente1@demo.test",
+      "password": "demo-cliente",
+      "displayName": "Cliente Demo Uno",
+      "status": "active",
+      "dailyLogs": {
+        "2026-11-16": { "weightKg": 84.6, "steps": 9100 },
+        "2026-11-17": { "weightKg": 84.9, "steps": 8800, "cardioMinutes": 25 },
+        "2026-11-18": { "weightKg": 84.3, "steps": 10200 },
+        "2026-11-19": { "steps": 7600, "cardioMinutes": 25 },
+        "2026-11-20": { "weightKg": 84.1, "steps": 9900, "cardioMinutes": 25 },
+        "2026-11-22": { "weightKg": 84.4, "steps": 6100 },
+        "2026-11-23": { "vacation": true },
+        "2026-11-24": { "vacation": true },
+        "2026-11-25": { "vacation": true },
+        "2026-11-26": { "vacation": true },
+        "2026-11-27": { "vacation": true },
+        "2026-11-28": { "vacation": true },
+        "2026-11-29": { "vacation": true },
+        "2026-11-30": { "weightKg": 84.8, "steps": 8400 },
+        "2026-12-01": { "weightKg": 84.5, "steps": 9300, "cardioMinutes": 25 },
+        "2026-12-02": { "weightKg": 84.2, "steps": 9050 },
+        "2026-12-04": { "weightKg": 83.9, "steps": 11000, "cardioMinutes": 30 },
+        "2026-12-07": { "weightKg": 83.8, "steps": 9600 },
+        "2026-12-08": { "weightKg": 83.6, "steps": 8700, "cardioMinutes": 25 },
+        "2026-12-09": { "weightKg": 83.9, "steps": 9400 }
+      },
+      "checkIns": {
+        "2026-11-16": {
+          "status": "reviewed", "blockWeek": 1, "sleepHours": 7,
+          "answers": { "soreness": "Moderadas", "motivation": "Alta", "performance": "Alto", "fatigue": "Bastante", "stress": "Medio", "hunger": "Nada", "sleepQuality": "Decente" },
+          "satisfaction": "Muy contento", "comments": "Semana de adaptación, agujetas los primeros días."
+        },
+        "2026-11-30": {
+          "status": "submitted", "blockWeek": 3, "sleepHours": 6.5,
+          "answers": { "soreness": "Livianas", "motivation": "Media", "performance": "Decente", "fatigue": "Poca", "stress": "Alto", "hunger": "Tolerable", "sleepQuality": "Mala" },
+          "satisfaction": "Contento", "comments": "Vuelta de vacaciones, cuesta retomar el ritmo de sueño."
+        }
+      },
+      "feedback": {
+        "2026-11-16": { "message": "Buen arranque. Mantén las cargas y prioriza dormir 7 h." }
+      }
+    },
+    {
+      "uid": "client-demo-2",
+      "email": "cliente2@demo.test",
+      "password": "demo-cliente",
+      "displayName": "Cliente Demo Dos",
+      "status": "invited"
+    }
+  ]
+}

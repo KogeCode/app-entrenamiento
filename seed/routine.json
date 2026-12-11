@@ -1,0 +1,95 @@
+{
+  "title": "Bloque demo 1",
+  "startDate": "2026-11-16",
+  "objective": "Recomposición corporal",
+  "goals": [
+    "Ganar fuerza en los básicos de pierna",
+    "Mejorar la amplitud de espalda",
+    "Mantener el hombro sin molestias"
+  ],
+  "schedule": { "1": "upper-a", "2": "lower-a", "3": null, "4": "upper-b", "5": "lower-b", "6": null, "7": null },
+  "cardio": { "minutesPerSession": 25, "sessionsPerWeek": 4 },
+  "dailyStepsTarget": 9000,
+  "guidance": [
+    { "title": "Volumen", "body": "Empezamos con el volumen mínimo efectivo y lo ajustamos según tu recuperación." },
+    { "title": "Rangos de repeticiones", "body": "Llega al fallo técnico dentro del rango. Cuando completes el máximo del rango con buena técnica, sube la carga." },
+    { "title": "Series de aproximación", "body": "Reduce las repeticiones a medida que te acercas a la carga de trabajo. Sirven para preparar, no para cansar." },
+    { "title": "Descansos", "body": "Respeta los descansos pautados. Si la siguiente serie se resiente mucho, descansa un poco más." }
+  ],
+  "sessions": [
+    {
+      "id": "upper-a",
+      "name": "Torso A",
+      "exercises": [
+        { "id": "ua-1", "order": "A", "name": "Press inclinado en máquina", "warmupSets": { "min": 2, "max": 3 },
+          "workingSets": [ { "count": 1, "reps": { "min": 6, "max": 9 } }, { "count": 2, "reps": { "min": 9, "max": 12 } } ],
+          "rest": { "seconds": 180 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine",
+          "notes": "Excéntrica controlada. Si el hombro molesta, acorta el recorrido." },
+        { "id": "ua-2", "order": "B", "name": "Remo con apoyo en pecho", "variant": "agarre neutro", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 1, "reps": { "min": 8, "max": 10 } }, { "count": 2, "reps": { "min": 10, "max": 14 } } ],
+          "rest": { "seconds": 150 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine",
+          "notes": "Pecho pegado al apoyo; tira con los codos." },
+        { "id": "ua-3", "order": "C", "name": "Elevación lateral con mancuerna", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 3, "reps": { "min": 10, "max": 15 } } ],
+          "rest": { "seconds": 90 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "perDumbbell",
+          "notes": "Escápulas abajo durante todo el recorrido." },
+        { "id": "ua-4", "order": "D", "name": "Jalón unilateral", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 1, "reps": { "min": 8, "max": 12 } }, { "count": 1, "reps": { "min": 12, "max": 15 } } ],
+          "rest": { "seconds": 60, "betweenSides": true }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine",
+          "unilateral": true, "notes": "Estira completo arriba." }
+      ]
+    },
+    {
+      "id": "lower-a",
+      "name": "Pierna A",
+      "exercises": [
+        { "id": "la-1", "order": "A", "name": "Sentadilla hack", "warmupSets": { "min": 2, "max": 3 },
+          "workingSets": [ { "count": 1, "reps": { "min": 6, "max": 8 } }, { "count": 2, "reps": { "min": 8, "max": 10 } } ],
+          "rest": { "seconds": 180 }, "intensity": [ { "rir": 1, "fromWeek": 1 }, { "rir": 0, "fromWeek": 3 } ], "loadUnit": "machine",
+          "notes": "Ejercicio nuevo: 1 RIR las dos primeras semanas para afianzar la técnica." },
+        { "id": "la-2", "order": "B", "name": "Curl femoral sentado", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 3, "reps": { "min": 10, "max": 14 } } ],
+          "rest": { "seconds": 120 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine",
+          "notes": "Cadera pegada al asiento." },
+        { "id": "la-3", "order": "C", "name": "Peso muerto rumano", "variant": "mancuernas", "warmupSets": { "min": 2, "max": 3 },
+          "workingSets": [ { "count": 2, "reps": { "min": 8, "max": 12 } } ],
+          "rest": { "label": "El que necesites" }, "intensity": [ { "rir": 1, "fromWeek": 1 }, { "rir": 0, "fromWeek": 3 } ],
+          "loadUnit": "perDumbbell", "notes": "Baja solo mientras mantengas la zona lumbar neutra." },
+        { "id": "la-4", "order": "D", "name": "Crunch en polea", "warmupSets": { "min": 0, "max": 1 },
+          "workingSets": [ { "count": 2, "reps": { "min": 10, "max": 15 } } ],
+          "rest": { "seconds": 90 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" }
+      ]
+    },
+    {
+      "id": "upper-b",
+      "name": "Torso B",
+      "exercises": [
+        { "id": "ub-1", "order": "A", "name": "Press plano en máquina", "warmupSets": { "min": 2, "max": 3 },
+          "workingSets": [ { "count": 1, "reps": { "min": 6, "max": 9 } }, { "count": 2, "reps": { "min": 9, "max": 12 } } ],
+          "rest": { "seconds": 180 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" },
+        { "id": "ub-2", "order": "B", "name": "Jalón al pecho", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 1, "reps": { "min": 8, "max": 12 } }, { "count": 2, "reps": { "min": 12, "max": 15 } } ],
+          "rest": { "seconds": 150 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" },
+        { "id": "ub-3", "order": "C", "name": "Curl de bíceps en polea", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 3, "reps": { "min": 8, "max": 12 } } ],
+          "rest": { "seconds": 60, "betweenSides": true }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine",
+          "unilateral": true }
+      ]
+    },
+    {
+      "id": "lower-b",
+      "name": "Pierna B",
+      "exercises": [
+        { "id": "lb-1", "order": "A", "name": "Hip thrust", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 1, "reps": { "min": 7, "max": 9 } }, { "count": 1, "reps": { "min": 10, "max": 14 } } ],
+          "rest": { "seconds": 180 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "total" },
+        { "id": "lb-2", "order": "B", "name": "Extensión de cuádriceps", "warmupSets": { "min": 1, "max": 2 },
+          "workingSets": [ { "count": 2, "reps": { "min": 10, "max": 14 } }, { "count": 1, "reps": { "min": 14, "max": 18 } } ],
+          "rest": { "seconds": 120 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" },
+        { "id": "lb-3", "order": "C", "name": "Crunch en polea", "warmupSets": { "min": 0, "max": 1 },
+          "workingSets": [ { "count": 2, "reps": { "min": 10, "max": 15 } } ],
+          "rest": { "seconds": 90 }, "intensity": [ { "rir": 0, "fromWeek": 1 } ], "loadUnit": "machine" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,85 @@
+{
+  "title": "Dieta demo",
+  "phase": "Definición",
+  "waterLiters": 3.5,
+  "saltGrams": 6,
+  "recommendations": [
+    "Deja unas 3 horas entre comidas.",
+    "Mastica bien y come sin prisa.",
+    "Prioriza alimentos de un solo ingrediente.",
+    "Rota las fuentes de proteína a lo largo de la semana.",
+    "Toma al menos 200 g de verdura al día."
+  ],
+  "training": {
+    "kcal": 2300,
+    "macros": { "protein": 160, "fat": 70, "carbs": 250 },
+    "supplements": [
+      { "moment": "fasting", "text": "5 g de glutamina" },
+      { "moment": "breakfast", "text": "1 multivitamínico + 1 g de omega 3" },
+      { "moment": "intraWorkout", "text": "10 g de EAA + 5 g de creatina" }
+    ],
+    "meals": [
+      { "id": "t1", "name": "Comida 1", "label": "Pre", "groups": [
+        { "options": [ { "name": "copos de avena", "quantity": 70 }, { "name": "crema de arroz", "quantity": 70 } ] },
+        { "options": [ { "name": "proteína de suero", "quantity": 35 } ] },
+        { "options": [ { "name": "plátano", "quantity": 100 } ] }
+      ] },
+      { "id": "t2", "name": "Comida 2", "label": "Post", "groups": [
+        { "options": [ { "name": "pechuga de pollo", "quantity": 140 }, { "name": "pescado blanco", "quantity": 170 } ] },
+        { "options": [ { "name": "arroz", "quantity": 80 }, { "name": "pasta", "quantity": 85 }, { "name": "boniato", "quantity": 300 } ] },
+        { "options": [ { "name": "aceite de oliva", "quantity": 5 } ] }
+      ] },
+      { "id": "t3", "name": "Comida 3", "groups": [
+        { "options": [ { "name": "claras de huevo", "quantity": 150 }, { "name": "atún natural", "quantity": 70 } ] },
+        { "options": [ { "name": "huevos", "quantity": 2, "unit": "ud" } ] },
+        { "options": [ { "name": "pan integral", "quantity": 70 } ] },
+        { "options": [ { "name": "frutos rojos", "quantity": 100 }, { "name": "manzana", "quantity": 120 } ] }
+      ] },
+      { "id": "t4", "name": "Comida 4", "groups": [
+        { "options": [ { "name": "yogur griego 0 %", "quantity": 200 } ] },
+        { "options": [ { "name": "nueces", "quantity": 15 } ] },
+        { "options": [ { "name": "verduras", "quantity": 100 } ], "optional": true, "note": "Si quieres, añade verdura a esta comida." }
+      ] },
+      { "id": "t5", "name": "Comida 5", "groups": [
+        { "options": [ { "name": "salmón", "quantity": 120 }, { "name": "ternera magra", "quantity": 130 } ] },
+        { "options": [ { "name": "patata", "quantity": 200 }, { "name": "boniato", "quantity": 170 } ] },
+        { "options": [ { "name": "verduras", "quantity": 150 } ] },
+        { "options": [ { "name": "chocolate negro 85 %", "quantity": 15 } ] }
+      ] }
+    ]
+  },
+  "rest": {
+    "kcal": 2050,
+    "macros": { "protein": 160, "fat": 70, "carbs": 190 },
+    "supplements": [
+      { "moment": "fasting", "text": "5 g de glutamina + 5 g de creatina" },
+      { "moment": "breakfast", "text": "1 multivitamínico + 1 g de omega 3" }
+    ],
+    "meals": [
+      { "id": "r1", "name": "Comida 1", "groups": [
+        { "options": [ { "name": "claras de huevo", "quantity": 150 } ] },
+        { "options": [ { "name": "huevos", "quantity": 2, "unit": "ud" } ] },
+        { "options": [ { "name": "copos de avena", "quantity": 50 }, { "name": "pan integral", "quantity": 70 } ] }
+      ] },
+      { "id": "r2", "name": "Comida 2", "groups": [
+        { "options": [ { "name": "queso fresco batido", "quantity": 200 }, { "name": "yogur proteico", "quantity": 200 } ] },
+        { "options": [ { "name": "frutos rojos", "quantity": 100 } ] }
+      ] },
+      { "id": "r3", "name": "Comida 3", "groups": [
+        { "options": [ { "name": "arroz", "quantity": 65 }, { "name": "pasta", "quantity": 70 } ] },
+        { "options": [ { "name": "lomo de cerdo", "quantity": 120 }, { "name": "pechuga de pavo", "quantity": 140 } ] },
+        { "options": [ { "name": "verduras" } ] }
+      ] },
+      { "id": "r4", "name": "Comida 4", "groups": [
+        { "options": [ { "name": "tortitas de arroz", "quantity": 30 } ] },
+        { "options": [ { "name": "pechuga de pavo en lonchas", "quantity": 80 } ] }
+      ] },
+      { "id": "r5", "name": "Comida 5", "groups": [
+        { "options": [ { "name": "pescado blanco", "quantity": 180 } ] },
+        { "options": [ { "name": "patata", "quantity": 170 } ] },
+        { "options": [ { "name": "aceite de oliva", "quantity": 5 } ] },
+        { "options": [ { "name": "verduras", "quantity": 100 } ] }
+      ] }
+    ]
+  }
+}

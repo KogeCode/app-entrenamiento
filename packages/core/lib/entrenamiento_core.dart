@@ -1,0 +1,12 @@
+/// Modelos y lógica de dominio de la app de entrenamiento.
+library;
+
+export 'src/account.dart';
+export 'src/check_in.dart';
+export 'src/daily_log.dart';
+export 'src/diet.dart';
+export 'src/json.dart' show readDateTime;
+export 'src/local_date.dart';
+export 'src/plan_version.dart';
+export 'src/routine.dart';
+export 'src/workout_log.dart';

@@ -1,0 +1,29 @@
+name: entrenamiento_cliente
+description: "App del cliente para iOS y Android."
+publish_to: 'none'
+version: 0.1.0+1
+
+resolution: workspace
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  entrenamiento_core:
+    path: ../../packages/core
+  entrenamiento_ui:
+    path: ../../packages/ui
+  entrenamiento_datos:
+    path: ../../packages/datos
+  firebase_core: ^5.2.0
+  flutter:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
