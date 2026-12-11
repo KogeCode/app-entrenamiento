@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 /// Región de las Cloud Functions (ver firebase/functions/src/index.ts).
@@ -18,6 +19,16 @@ const emulatorHost = String.fromEnvironment(
   'EMULATOR_HOST',
   defaultValue: 'localhost',
 );
+
+/// Bucket de Storage del proyecto de demostración (el mismo que usan el
+/// emulador y las Cloud Functions emuladas).
+const demoStorageBucket = '$demoProjectId.appspot.com';
+
+/// Storage de la app. El proyecto de demostración no trae bucket en sus
+/// opciones: se indica a mano.
+FirebaseStorage get storage => Firebase.app().options.storageBucket == null
+    ? FirebaseStorage.instanceFor(bucket: demoStorageBucket)
+    : FirebaseStorage.instance;
 
 FirebaseFunctions get functions =>
     FirebaseFunctions.instanceFor(region: functionsRegion);
@@ -41,6 +52,7 @@ Future<void> initFirebase({FirebaseOptions? options}) async {
       appId: '1:000000000000:web:demo',
       messagingSenderId: '000000000000',
       projectId: demoProjectId,
+      storageBucket: demoStorageBucket,
     );
   }
   // FlutterFire usa demoProjectId como nombre si no se indica uno. Los
@@ -60,5 +72,6 @@ Future<void> initFirebase({FirebaseOptions? options}) async {
     await FirebaseAuth.instance.useAuthEmulator(emulatorHost, 9099);
     FirebaseFirestore.instance.useFirestoreEmulator(emulatorHost, 8080);
     functions.useFunctionsEmulator(emulatorHost, 5001);
+    await storage.useStorageEmulator(emulatorHost, 9199);
   }
 }

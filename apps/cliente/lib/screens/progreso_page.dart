@@ -5,9 +5,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 
-/// Pesaje por fecha (con pasos, cardio y vacaciones), medias semanales y
-/// feedback del entrenador.
-/// TODO(semana 4): formulario del control semanal y gráficas.
+import 'check_in_page.dart';
+
+/// Pesaje por fecha (con pasos, cardio y vacaciones), evolución de las medias
+/// semanales, controles semanales y feedback del entrenador.
 class ProgresoPage extends ConsumerWidget {
   const ProgresoPage({super.key, required this.clientId});
 
@@ -18,6 +19,7 @@ class ProgresoPage extends ConsumerWidget {
     final today = ref.watch(todayProvider);
     final logsValue = ref.watch(recentDailyLogsProvider(clientId));
     final feedback = ref.watch(feedbackProvider(clientId)).value ?? const [];
+    final checkIns = ref.watch(checkInsProvider(clientId)).value ?? const [];
     return AsyncView(
       value: logsValue,
       builder: (logs) {
@@ -25,60 +27,155 @@ class ProgresoPage extends ConsumerWidget {
           for (var i = 0; i < 12; i++)
             WeekSummary.compute(today.weekStart.addDays(-7 * i), logs),
         ];
-        return ListView(
+        // Columna completa y no ListView: así el formulario del día no se
+        // destruye (ni pierde lo escrito) al desplazarse hasta las medias.
+        return SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
-          children: [
-            Text(
-              'Tu seguimiento',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-            const SizedBox(height: 16),
-            DailyLogForm(clientId: clientId, logs: logs, today: today),
-            const SizedBox(height: 20),
-            SectionCard(
-              title: 'Media semanal',
-              child: Column(
-                children: [
-                  for (final w in weeks)
-                    ListTile(
-                      dense: true,
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(
-                        'Semana del ${w.weekStart.day}/${w.weekStart.month}',
-                      ),
-                      subtitle: w.averageSteps == null
-                          ? null
-                          : Text(
-                              '${thousands(w.averageSteps!)} pasos/día · '
-                              '${w.cardioSessions} sesiones de cardio',
-                            ),
-                      trailing: Text(w.averageLabel),
-                    ),
-                ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Tu seguimiento',
+                style: Theme.of(context).textTheme.headlineMedium,
               ),
-            ),
-            if (feedback.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              DailyLogForm(clientId: clientId, logs: logs, today: today),
+              const SizedBox(height: 20),
+              SectionCard(
+                title: 'Evolución',
+                child: Column(
+                  children: [
+                    TrendChart(
+                      title: 'Peso medio semanal',
+                      points: [
+                        for (final w in weeks.reversed)
+                          TrendPoint(
+                            '${w.weekStart.day}/${w.weekStart.month}',
+                            w.averageWeightKg,
+                          ),
+                      ],
+                      format: (v) =>
+                          '${v.toStringAsFixed(1).replaceAll('.', ',')} kg',
+                    ),
+                    const SizedBox(height: 20),
+                    TrendChart(
+                      title: 'Pasos al día (media)',
+                      color: Theme.of(context).colorScheme.tertiary,
+                      points: [
+                        for (final w in weeks.reversed)
+                          TrendPoint(
+                            '${w.weekStart.day}/${w.weekStart.month}',
+                            w.averageSteps?.toDouble(),
+                          ),
+                      ],
+                      format: thousands,
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 16),
               SectionCard(
-                title: 'Feedback de tu entrenador',
+                title: 'Controles semanales',
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (final f in feedback)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text(
-                          'Semana del ${f.weekStart.day}/${f.weekStart.month}',
+                    for (final w in weeks.take(4))
+                      _CheckInTile(
+                        weekStart: w.weekStart,
+                        state: checkInStateFor(
+                          w.weekStart,
+                          checkIns
+                              .where((c) => c.weekStart == w.weekStart)
+                              .firstOrNull,
+                          today,
+                          vacationWeek: w.isVacation,
                         ),
-                        subtitle: Text(f.message),
+                        onTap: () => openCheckIn(
+                          context,
+                          clientId: clientId,
+                          weekStart: w.weekStart,
+                        ),
                       ),
                   ],
                 ),
               ),
+              const SizedBox(height: 16),
+              SectionCard(
+                title: 'Media semanal',
+                child: Column(
+                  children: [
+                    for (final w in weeks)
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          'Semana del ${w.weekStart.day}/${w.weekStart.month}',
+                        ),
+                        subtitle: w.averageSteps == null
+                            ? null
+                            : Text(
+                                '${thousands(w.averageSteps!)} pasos/día · '
+                                '${w.cardioSessions} sesiones de cardio',
+                              ),
+                        trailing: Text(w.averageLabel),
+                      ),
+                  ],
+                ),
+              ),
+              if (feedback.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                SectionCard(
+                  title: 'Feedback de tu entrenador',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final f in feedback)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          title: Text(
+                            'Semana del ${f.weekStart.day}/${f.weekStart.month}',
+                          ),
+                          subtitle: Text(f.message),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ],
-          ],
+          ),
         );
       },
+    );
+  }
+}
+
+class _CheckInTile extends StatelessWidget {
+  const _CheckInTile({
+    required this.weekStart,
+    required this.state,
+    required this.onTap,
+  });
+
+  final LocalDate weekStart;
+  final CheckInState state;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, label) = switch (state) {
+      CheckInState.pending => (Icons.edit_note_rounded, 'Pendiente'),
+      CheckInState.submitted => (Icons.check_rounded, 'Enviado'),
+      CheckInState.reviewed => (Icons.done_all_rounded, 'Revisado'),
+      CheckInState.missed => (Icons.error_outline_rounded, 'No enviado'),
+      CheckInState.vacation => (Icons.beach_access_outlined, 'Vacaciones'),
+    };
+    return ListTile(
+      dense: true,
+      contentPadding: EdgeInsets.zero,
+      leading: Icon(icon),
+      title: Text('Semana del ${weekStart.day}/${weekStart.month}'),
+      subtitle: Text(label),
+      trailing: const Icon(Icons.chevron_right_rounded),
+      onTap: onTap,
     );
   }
 }

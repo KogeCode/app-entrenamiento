@@ -1,11 +1,12 @@
 // Test de integración de las Cloud Functions de cuentas contra los emuladores
 // de Auth, Firestore y Functions:
-//   cd firebase && npx firebase emulators:exec --only auth,firestore,functions "npm --prefix tests test"
+//   cd firebase && npx firebase emulators:exec --only auth,firestore,functions,storage "npm --prefix tests test"
 import assert from "node:assert/strict";
 import { after, before, test } from "node:test";
 import { deleteApp as deleteAdminApp, initializeApp as initAdmin } from "firebase-admin/app";
 import { getAuth as getAdminAuth } from "firebase-admin/auth";
 import { getFirestore as getAdminDb } from "firebase-admin/firestore";
+import { getStorage as getAdminStorage } from "firebase-admin/storage";
 import { deleteApp, initializeApp } from "firebase/app";
 import { connectAuthEmulator, getAuth, signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/functions";
@@ -13,8 +14,12 @@ import { connectFunctionsEmulator, getFunctions, httpsCallable } from "firebase/
 const PROJECT_ID = "demo-app-entrenamiento";
 process.env.FIREBASE_AUTH_EMULATOR_HOST ??= "127.0.0.1:9099";
 process.env.FIRESTORE_EMULATOR_HOST ??= "127.0.0.1:8080";
+process.env.FIREBASE_STORAGE_EMULATOR_HOST ??= "127.0.0.1:9199";
 
-const adminApp = initAdmin({ projectId: PROJECT_ID }, "admin-tests");
+const adminApp = initAdmin(
+  { projectId: PROJECT_ID, storageBucket: `${PROJECT_ID}.appspot.com` },
+  "admin-tests",
+);
 const adminAuth = getAdminAuth(adminApp);
 const adminDb = getAdminDb(adminApp);
 
@@ -91,4 +96,28 @@ test("un entrenador no puede dar de baja clientes ajenos", async () => {
   await signInWithEmailAndPassword(auth, other.email, "demo-otro");
   const client = await adminAuth.getUserByEmail(NEW_CLIENT);
   await assert.rejects(call("setClientArchived", { clientId: client.uid, archived: true }), /no encontrado/);
+});
+
+test("borrar la cuenta elimina sus fotos de progreso", async () => {
+  const bucket = getAdminStorage(adminApp).bucket();
+  const user = await adminAuth.createUser({ email: `borrado-${Date.now()}@demo.test` });
+  const other = await adminAuth.createUser({ email: `se-queda-${Date.now()}@demo.test` });
+  // Bytes inventados: solo importa que existan los objetos.
+  const fake = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
+  const mine = [`clients/${user.uid}/checkIns/2026-12-07/frente.jpg`, `clients/${user.uid}/checkIns/2026-12-14/perfil.jpg`];
+  const theirs = `clients/${other.uid}/checkIns/2026-12-07/frente.jpg`;
+  for (const path of [...mine, theirs]) await bucket.file(path).save(fake, { contentType: "image/jpeg" });
+
+  await adminAuth.deleteUser(user.uid);
+  const deadline = Date.now() + 20_000;
+  let left;
+  do {
+    await new Promise((r) => setTimeout(r, 300));
+    [left] = await bucket.getFiles({ prefix: `clients/${user.uid}/` });
+  } while (left.length > 0 && Date.now() < deadline);
+  assert.equal(left.length, 0, "no quedan fotos del cliente borrado");
+  const [kept] = await bucket.file(theirs).exists();
+  assert.equal(kept, true, "las fotos de otros clientes siguen");
+  await adminAuth.deleteUser(other.uid);
+  await bucket.file(theirs).delete();
 });

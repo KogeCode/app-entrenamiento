@@ -33,3 +33,42 @@ Actualizado el 11 de diciembre de 2026.
 - **Siguiente**: semana 4 (control semanal, fotos de progreso, gráficas,
   CSV). El panel aún no muestra las sesiones registradas: añadirlo en la
   ficha de seguimiento de la semana 4.
+
+## Traspaso de Claude: semana 4 (`claude/semana-4`)
+
+- La rama parte de `main` tras fusionar el PR #2 (semana 3).
+- **Control semanal** en la app del cliente (`check_in_page.dart`): campos
+  del catálogo del entrenador (`coaches/{id}.checkInFields`, con respaldo a
+  `defaultCheckInFields`), horas de sueño, satisfacción y comentarios.
+  Editable hasta que se revisa. Se abre desde Hoy (también el de la semana
+  pasada si no se envió) y desde Progreso.
+- **Fotos de progreso**: hasta cuatro, una por pose, desde cámara o galería.
+  `processProgressPhoto` las deja en 1600 px, JPEG al 80 % y sin EXIF ni GPS.
+  El control se guarda primero; las fotos se suben después desde una cola
+  persistente (`lib/services/photo_queue.dart`) que reintenta al abrir la
+  app, al volver a ella y con espera creciente. Lo que no se consigue en 14
+  días se descarta.
+- **Storage**: reglas nuevas (`firebase/storage.rules`) y 5 pruebas en el
+  emulador. Firestore admite `photos` (hasta cuatro) en el control.
+  `PhotoStore` lee con `getData()`; nunca con enlaces públicos. El proyecto
+  de demostración usa el bucket `demo-app-entrenamiento.appspot.com`.
+- **Cloud Function** `deleteClientPhotos`: al borrar una cuenta elimina sus
+  fotos. Probada en el emulador.
+- **Panel** (`tracking_tab.dart`): gráficas de peso y pasos, entrenos de
+  cada semana, respuestas según el catálogo del entrenador, fotos con
+  comparación de dos semanas por pose y exportación CSV (registros, controles
+  y series; separador `;`, BOM para Excel y sin fórmulas).
+- **App**: gráficas de peso medio y pasos en Progreso (`TrendChart` en
+  `packages/ui`, sin dependencias).
+- **Probado en navegador** contra los emuladores con una foto inventada con
+  EXIF y GPS ficticios: llega a Storage en 1200 × 1600, sin EXIF ni GPS; el
+  entrenador la ve, la compara y exporta los CSV. Falta probar cámara y
+  galería en iPhone y Android reales (permisos ya declarados en iOS).
+- **Corregido durante la prueba**: el control y Progreso usaban `ListView`.
+  Al desplazarse con un campo activo, en web se perdía el texto, y el
+  formulario del día de Progreso perdía lo escrito al salir de la pantalla.
+  Ahora son columnas desplazables. La pantalla de registro de series de la
+  semana 3 sigue con `ListView`: conviene comprobarlo en dispositivo.
+- **Pendiente**: notificaciones (opcional, aplazadas) y, en la semana 6, el
+  consentimiento que mencione las fotos y el borrado de los datos de
+  Firestore al borrar la cuenta.

@@ -1,13 +1,17 @@
+import 'dart:typed_data';
+
 import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'auth_repository.dart';
 import 'client_repository.dart';
 import 'coach_repository.dart';
+import 'photo_store.dart';
 
 final authRepositoryProvider = Provider((ref) => AuthRepository());
 final clientRepositoryProvider = Provider((ref) => ClientRepository());
 final coachRepositoryProvider = Provider((ref) => CoachRepository());
+final photoStoreProvider = Provider((ref) => PhotoStore());
 
 /// Sesión actual con rol. `AsyncData(null)` = sin sesión.
 final sessionProvider = StreamProvider<AppSession?>(
@@ -68,6 +72,20 @@ final checkInsProvider = StreamProvider.family<List<CheckIn>, String>(
       .watchCheckIns(clientId, ref.watch(_historyStartProvider)),
 );
 
+/// Campos del control según el catálogo del entrenador.
+final checkInFieldsProvider = StreamProvider.family<List<CheckInField>, String>(
+  (ref, coachId) =>
+      ref.watch(clientRepositoryProvider).watchCheckInFields(coachId),
+);
+
+/// Bytes de una foto de progreso (lectura autenticada). `null` mientras el
+/// cliente no la ha subido. Se libera al dejar de mostrarse: las fotos no se
+/// quedan en memoria y una foto aún no subida se vuelve a pedir al volver.
+final photoBytesProvider = FutureProvider.autoDispose
+    .family<Uint8List?, String>(
+      (ref, path) => ref.watch(photoStoreProvider).download(path),
+    );
+
 final feedbackProvider = StreamProvider.family<List<CoachFeedback>, String>(
   (ref, clientId) => ref
       .watch(clientRepositoryProvider)
@@ -127,3 +145,10 @@ final exerciseHistoryProvider =
           .watch(clientRepositoryProvider)
           .watchExerciseHistory(key.clientId, key.exerciseKey),
     );
+
+/// Sesiones de entrenamiento de las semanas de seguimiento (panel).
+final trackedSessionsProvider = StreamProvider.family<List<SessionLog>, String>(
+  (ref, clientId) => ref
+      .watch(clientRepositoryProvider)
+      .watchSessions(clientId, ref.watch(_historyStartProvider)),
+);

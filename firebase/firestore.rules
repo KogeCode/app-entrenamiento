@@ -221,8 +221,9 @@ service cloud.firestore {
         allow delete: if false;
 
         function checkInFieldsOk() {
-          return onlyKeys(['answers', 'status', 'blockWeek', 'sleepHours', 'satisfaction', 'comments', 'submittedAt'])
+          return onlyKeys(['answers', 'status', 'blockWeek', 'sleepHours', 'satisfaction', 'comments', 'photos', 'submittedAt'])
             && data().answers is map
+            && (!('photos' in data()) || (data().photos is list && data().photos.size() <= 4))
             && data().answers.size() <= 30
             && optInt('blockWeek', 1, 104)
             && optNumber('sleepHours', 0, 24)

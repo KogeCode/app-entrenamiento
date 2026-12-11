@@ -300,6 +300,16 @@ describe("control semanal", () => {
     await assertSucceeds(getDoc(doc(db(CLIENT), "clients/client-1/feedback/2026-12-07")));
     await assertFails(getDoc(doc(db(OTHER_CLIENT), "clients/client-1/feedback/2026-12-07")));
   });
+
+  test("el control admite hasta cuatro fotos", async () => {
+    const photo = (pose) => ({
+      id: pose, pose, path: `clients/client-1/checkIns/2026-12-07/${pose}.jpg`, width: 1200, height: 1600,
+    });
+    const four = ["frente", "perfil", "espalda", "otra"].map(photo);
+    await assertSucceeds(setDoc(doc(db(CLIENT), path), checkIn({ photos: four })));
+    await assertFails(setDoc(doc(db(CLIENT), path), checkIn({ photos: [...four, photo("extra")] })));
+    await assertFails(setDoc(doc(db(CLIENT), path), checkIn({ photos: "frente" })));
+  });
 });
 
 describe("ajustes del entrenador", () => {

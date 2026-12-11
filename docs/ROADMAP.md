@@ -37,15 +37,17 @@ debajo cualquier decisión tomada.
 
 ## Semana 4 · Control semanal y seguimiento
 
-- [ ] Formulario del control (catálogo de `coaches/{id}.checkInFields` o `defaultCheckInFields`), editable hasta revisado
-- [ ] Fotos de progreso opcionales en el control. Captura desde cámara o galería, con reescalado a un máximo de 1600 px en el lado largo, JPEG al 80 % y sin metadatos EXIF ni GPS
-- [ ] Reintentar las subidas pendientes al recuperar la conexión
-- [ ] Reglas de Storage para las fotos, con tests en el emulador de Storage y únicamente imágenes inventadas generadas por código
-- [ ] Vista de fotos en la ficha del panel y comparación de dos semanas lado a lado por pose
-- [ ] Cloud Function que borre las fotos al borrar la cuenta
-- [ ] Gráficas de peso medio y pasos en app y panel
-- [ ] Exportar CSV de la ficha desde el panel
-- [ ] Notificaciones (opcional): control pendiente, feedback nuevo
+- [x] Formulario del control (catálogo de `coaches/{id}.checkInFields` o `defaultCheckInFields`), editable hasta revisado, desde Hoy y Progreso
+- [x] Fotos de progreso opcionales en el control. Captura desde cámara o galería, con reescalado a un máximo de 1600 px en el lado largo, JPEG al 80 % y sin metadatos EXIF ni GPS (`processProgressPhoto`)
+- [x] Reintentar las subidas pendientes: cola persistente (`PhotoQueue`) al abrir la app, al volver a ella y con espera creciente
+- [x] Reglas de Storage para las fotos, con tests en el emulador de Storage y únicamente imágenes inventadas generadas por código
+- [x] Vista de fotos en la ficha del panel y comparación de dos semanas lado a lado por pose
+- [x] Cloud Function que borre las fotos al borrar la cuenta (`deleteClientPhotos`)
+- [x] Gráficas de peso medio y pasos en app y panel (`TrendChart`, sin dependencias)
+- [x] Exportar CSV de la ficha desde el panel (registros diarios, controles y series)
+- [x] Entrenos registrados de cada semana en la ficha del panel
+- [ ] Notificaciones (opcional): control pendiente, feedback nuevo. Aplazadas: requieren FCM, APNs y una Cloud Function programada
+- [ ] Probar cámara y galería en iPhone y Android reales (probado en navegador contra los emuladores)
 
 ## Semana 5 · Beta (con datos ficticios)
 
@@ -64,6 +66,15 @@ debajo cualquier decisión tomada.
 - **Identificadores de app**: `com.kogecode.entrenamiento.cliente` (Android e iOS). Cambiarlos antes de la primera subida si se publica con la marca del entrenador.
 - **Correo de activación**: se usa el correo de restablecimiento de contraseña de Firebase Auth (sin servidor de correo propio). Si se quiere un correo con marca, añadir la extensión «Trigger Email» y generar el enlace en `inviteClient`.
 - **Panel web**: se compila con `--no-web-resources-cdn` para no depender del CDN de CanvasKit.
+- **Fotos de progreso (semana 4)**: el control se guarda primero en
+  Firestore y las fotos se suben después, porque las reglas de Storage exigen
+  que el control ya esté en el servidor. Cada sustitución usa un `photoId`
+  nuevo. Lo pendiente se guarda en la carpeta privada de la app y se descarta
+  a los 14 días (por ejemplo, si el entrenador revisó el control antes de la
+  subida). En web, donde la app no se publica, la cola va en memoria.
+- **Formularios largos**: el control y Progreso usan una columna desplazable
+  y no `ListView`. La lista perezosa destruía los campos fuera de pantalla y,
+  en web, el campo activo perdía el texto al desplazarse.
 - **Datos reales**: nunca en el repositorio ni en pruebas. Solo en el proyecto `prod`, tras el consentimiento.
 
 - **Borradores de la semana 2**: «Editar» reabre un borrador existente o parte
