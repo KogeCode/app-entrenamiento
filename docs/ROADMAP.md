@@ -73,3 +73,7 @@ debajo cualquier decisión tomada.
   de los macros como referencia.
 - **Vista móvil**: el panel reutiliza los widgets de la app del cliente y
   el calendario vigente para seleccionar el tipo de dieta inicial.
+
+- **Arranque de la app con el seed**: FlutterFire inicializa el proyecto de
+  demo como instancia predeterminada. El manifiesto de depuración de Android
+  admite HTTP para conectarse a los emuladores locales.
