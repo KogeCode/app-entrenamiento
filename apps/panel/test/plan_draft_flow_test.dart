@@ -12,6 +12,14 @@ const _profile = ClientProfile(
   email: 'cliente@demo.test',
   status: ClientStatus.active,
 );
+const _sourceProfile = ClientProfile(
+  id: 'otro-cliente-demo',
+  coachId: 'entrenador-demo',
+  displayName: 'Cliente ficticio origen',
+  email: 'origen@demo.test',
+  status: ClientStatus.active,
+  activeRoutineVersionId: 'origen-v1',
+);
 const _routine = Routine(
   title: 'Rutina ficticia',
   sessions: [],
@@ -19,14 +27,76 @@ const _routine = Routine(
   startDate: LocalDate(2026, 12, 7),
 );
 
+const _commentSessions = [
+  WorkoutSession(
+    id: 'torso',
+    name: 'Torso ficticio',
+    exercises: [
+      ExerciseSlot(
+        id: 'remo',
+        order: 'A',
+        name: 'Remo ficticio',
+        workingSets: [SetPrescription(count: 2, reps: IntRange(6, 9))],
+      ),
+      ExerciseSlot(
+        id: 'press',
+        order: 'B',
+        name: 'Press ficticio',
+        workingSets: [SetPrescription(count: 2, reps: IntRange(6, 9))],
+        notes: 'Mantén una pausa corta.',
+      ),
+    ],
+  ),
+  WorkoutSession(
+    id: 'pierna',
+    name: 'Pierna ficticia',
+    exercises: [
+      ExerciseSlot(
+        id: 'sentadilla',
+        order: 'A',
+        name: 'Sentadilla ficticia',
+        workingSets: [SetPrescription(count: 2, reps: IntRange(6, 9))],
+        notes: '  ',
+      ),
+    ],
+  ),
+];
+
+_Coach _withRoutineDraft({LocalDate? startDate}) => _Coach(
+  drafts: [
+    PlanVersion<Routine>(
+      id: 'borrador',
+      kind: PlanKind.routine,
+      number: 2,
+      status: VersionStatus.draft,
+      content: Routine(
+        title: 'Pauta ficticia',
+        startDate: startDate,
+        schedule: const {1: 'torso', 2: 'pierna'},
+        sessions: _commentSessions,
+      ),
+      createdBy: 'entrenador-demo',
+    ),
+  ],
+);
+
 void main() {
-  Future<void> start(WidgetTester tester, _Coach coach) async {
+  Future<void> start(
+    WidgetTester tester,
+    _Coach coach, {
+    ClientRepository? sourceRepository,
+  }) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
           activeRoutineProvider(_profile.id)
               .overrideWith((_) => Stream.value(null)),
           coachRepositoryProvider.overrideWithValue(coach),
+          if (sourceRepository != null) ...[
+            clientRepositoryProvider.overrideWithValue(sourceRepository),
+            coachClientsProvider(_profile.coachId)
+                .overrideWith((_) => Stream.value([_profile, _sourceProfile])),
+          ],
           sessionProvider.overrideWith((_) => Stream.value(null)),
         ],
         child: const MaterialApp(
@@ -103,6 +173,68 @@ void main() {
     },
   );
 
+  testWidgets('Validar separa los errores de los avisos', (tester) async {
+    final coach = _withRoutineDraft();
+    await start(tester, coach);
+    await tap(tester, 'Editar');
+    await tap(tester, 'Validar');
+
+    expect(find.text('Errores'), findsOneWidget);
+    expect(
+      find.textContaining('Indica la fecha de inicio del bloque.'),
+      findsOneWidget,
+    );
+    expect(find.text('Avisos'), findsOneWidget);
+    expect(
+      find.text('2 ejercicios sin comentario del entrenador'),
+      findsOneWidget,
+    );
+
+    await tap(tester, 'Cerrar');
+    await tap(tester, 'Publicar');
+    expect(find.text('Errores'), findsOneWidget);
+    expect(find.text('Avisos'), findsOneWidget);
+    expect(find.text('Confirmar publicación'), findsNothing);
+    expect(coach.publications, 0);
+  });
+
+  testWidgets('Publicar avisa y permite continuar si solo faltan comentarios', (
+    tester,
+  ) async {
+    final coach = _withRoutineDraft(startDate: const LocalDate(2026, 12, 7));
+    await start(tester, coach);
+    await tap(tester, 'Editar');
+    await tap(tester, 'Publicar');
+
+    expect(find.text('Errores'), findsNothing);
+    expect(find.text('Avisos'), findsOneWidget);
+    expect(
+      find.text('2 ejercicios sin comentario del entrenador'),
+      findsOneWidget,
+    );
+    expect(coach.publications, 0);
+    await tap(tester, 'Confirmar publicación');
+    expect(coach.publications, 1);
+  });
+
+  testWidgets('avisa al abrir una rutina copiada de otro cliente', (
+    tester,
+  ) async {
+    final coach = _Coach();
+    await start(tester, coach, sourceRepository: _CopySource());
+
+    await tap(tester, 'Copiar de otro cliente', settle: false);
+    await tap(tester, _sourceProfile.displayName);
+
+    expect(
+      find.text(
+        'Revisa los comentarios de los ejercicios: son del otro cliente',
+      ),
+      findsOneWidget,
+    );
+    expect(coach.creations, 0);
+  });
+
   testWidgets(
     'avisa al publicar desde una base antigua y confirma cada cambio de vigente',
     (tester) async {
@@ -169,6 +301,26 @@ void main() {
   );
 }
 
+class _CopySource implements ClientRepository {
+  @override
+  Stream<PlanVersion<Routine>?> watchRoutineVersion(
+    String clientId,
+    String? versionId,
+  ) => Stream.value(
+    PlanVersion(
+      id: versionId!,
+      kind: PlanKind.routine,
+      number: 1,
+      status: VersionStatus.published,
+      content: _routine.withSessions(_commentSessions),
+      createdBy: 'entrenador-demo',
+    ),
+  );
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 class _Coach implements CoachRepository {
   _Coach({this.drafts = const []});
 
@@ -213,7 +365,7 @@ class _Coach implements CoachRepository {
     PlanPublicationStamp? confirmedActive,
   }) async {
     final active = (versionId: 'v$activeNumber', publishedAt: null);
-    if (confirmedActive != active) {
+    if (activeNumber > 0 && confirmedActive != active) {
       throw StalePlanPublication(
         active: active,
         basedOn: 'v1',

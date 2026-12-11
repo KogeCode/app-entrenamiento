@@ -30,6 +30,7 @@ debajo cualquier decisión tomada.
 
 - [ ] Iniciar sesión de entreno (`sessions/`), fijando `routineVersionId` para conservar la pauta aunque se publique un cambio
 - [ ] Registrar series (kg, reps, RIR real, por lado) con `SetLog.idFor` y estado pendiente/sincronizado (`SnapshotMetadata.hasPendingWrites`)
+- [ ] Mostrar el comentario del entrenador de cada ejercicio en la pantalla de registro de series
 - [ ] Comparación con la última serie equivalente (`compareWithPrevious`) y historial por ejercicio (índice `setLogs: exerciseKey + date`)
 - [ ] Retomar una sesión empezada tras cerrar la app
 - [ ] Probar en iPhone y Android en modo avión

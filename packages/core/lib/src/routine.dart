@@ -187,6 +187,8 @@ class ExerciseSlot {
   String get historyKey =>
       exerciseKey ?? normalizeExerciseKey(name, variant: variant);
 
+  bool get hasCoachComment => notes.trim().isNotEmpty;
+
   int get workingSetCount =>
       workingSets.fold(0, (total, group) => total + group.count);
 
@@ -374,6 +376,11 @@ class Routine {
   final CardioTarget? cardio;
   final int? dailyStepsTarget;
   final List<GuidanceSection> guidance;
+
+  int get exercisesWithoutCoachComment => sessions
+      .expand((session) => session.exercises)
+      .where((exercise) => !exercise.hasCoachComment)
+      .length;
 
   WorkoutSession? sessionById(String id) {
     for (final s in sessions) {

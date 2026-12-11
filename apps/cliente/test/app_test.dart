@@ -107,6 +107,62 @@ void main() {
     },
   );
 
+  testWidgets('la pauta destaca solo los comentarios escritos', (tester) async {
+    const comment = 'Haz una pausa al final del recorrido.';
+    const routine = Routine(
+      title: 'Pauta ficticia',
+      schedule: {1: 'demo'},
+      sessions: [
+        WorkoutSession(
+          id: 'demo',
+          name: 'Sesión ficticia',
+          exercises: [
+            ExerciseSlot(
+              id: 'a',
+              order: 'A',
+              name: 'Remo de prueba',
+              workingSets: [],
+              notes: comment,
+            ),
+            ExerciseSlot(
+              id: 'b',
+              order: 'B',
+              name: 'Press de prueba',
+              workingSets: [],
+              notes: '  ',
+            ),
+          ],
+        ),
+      ],
+    );
+    final theme = buildClientTheme();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: theme,
+        home: const Scaffold(
+          body: RoutineView(routine: routine, today: LocalDate(2026, 12, 7)),
+        ),
+      ),
+    );
+
+    expect(find.text('Press de prueba'), findsOneWidget);
+    expect(find.text('Comentario del entrenador'), findsOneWidget);
+    final resolvedTheme = Theme.of(tester.element(find.byType(RoutineView)));
+    final commentText = tester.widget<Text>(find.text(comment));
+    expect(
+      commentText.style?.fontSize,
+      resolvedTheme.textTheme.bodyMedium?.fontSize,
+    );
+    final foreground = commentText.style!.color!;
+    expect(foreground, resolvedTheme.colorScheme.onPrimaryContainer);
+    final background = resolvedTheme.colorScheme.primaryContainer;
+    expect(
+      (background.computeLuminance() + 0.05) /
+          (foreground.computeLuminance() + 0.05),
+      greaterThanOrEqualTo(4.5),
+    );
+  });
+
   testWidgets(
     'las pautas compartidas se pueden consultar en un móvil estrecho',
     (tester) async {
