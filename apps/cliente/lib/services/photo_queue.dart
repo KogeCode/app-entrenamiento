@@ -35,7 +35,7 @@ class PhotoQueue {
 
   List<_Entry>? _entries;
   Future<void>? _flushing;
-  bool _again = false;
+  Future<void>? _queued;
   bool _disposed = false;
   Future<void> _writing = Future.value();
   Timer? _retry;
@@ -106,22 +106,18 @@ class PhotoQueue {
     return _files.read(_nameFor(path));
   }
 
-  /// Intenta todas las operaciones pendientes. Las llamadas simultáneas
-  /// comparten la misma pasada.
+  /// Intenta todas las operaciones pendientes. Si ya hay una pasada en
+  /// marcha, espera a la siguiente, que recoge lo encolado mientras tanto;
+  /// las llamadas simultáneas comparten esa siguiente pasada.
   Future<void> flush() {
     if (_disposed) return Future.value();
     if (_flushing case final running?) {
-      // Lo encolado durante una pasada se intenta justo después.
-      _again = true;
-      return running;
+      return _queued ??= running.then((_) {
+        _queued = null;
+        return flush();
+      });
     }
-    return _flushing = _flush().whenComplete(() {
-      _flushing = null;
-      if (_again) {
-        _again = false;
-        unawaited(flush());
-      }
-    });
+    return _flushing = _flush().whenComplete(() => _flushing = null);
   }
 
   Future<void> _flush() async {
@@ -166,6 +162,18 @@ class PhotoQueue {
   }
 
   Future<void> _deleteLocal(String path) => _files.delete(_nameFor(path));
+
+  /// Olvida todo lo pendiente y borra las fotos guardadas en el móvil (al
+  /// borrar la cuenta).
+  Future<void> clear() async {
+    final entries = await _load();
+    for (final e in [...entries]) {
+      if (e.upload) await _deleteLocal(e.path);
+    }
+    entries.clear();
+    _retry?.cancel();
+    await _save();
+  }
 
   void dispose() {
     _disposed = true;
