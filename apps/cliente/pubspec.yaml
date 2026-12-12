@@ -28,9 +28,31 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
   firebase_auth: ^7.1.0
+  flutter_launcher_icons: ^0.14.4
+  flutter_native_splash: ^2.4.8
 
 flutter:
   uses-material-design: true
   assets:
     - assets/duve-martinez.png
     - assets/gimnasio.webp
+
+# Icono y pantalla de inicio: imágenes en branding/ (ver branding/generar.py).
+# Regenerar con `dart run flutter_launcher_icons` y
+# `dart run flutter_native_splash:create`.
+flutter_launcher_icons:
+  image_path: branding/icono.png
+  android: true
+  adaptive_icon_background: "#211B17"
+  adaptive_icon_foreground: branding/icono_primer_plano.png
+  ios: true
+  remove_alpha_ios: true
+
+flutter_native_splash:
+  color: "#F7F4EE"
+  image: branding/inicio.png
+  android_12:
+    image: branding/inicio_android12.png
+    color: "#F7F4EE"
+    icon_background_color: "#211B17"
+  web: false

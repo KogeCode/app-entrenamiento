@@ -27,6 +27,18 @@ dev_dependencies:
   flutter_test:
     sdk: flutter
   flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
 
 flutter:
   uses-material-design: true
+
+# Mismo icono que la app del cliente (apps/cliente/branding). Regenerar con
+# `dart run flutter_launcher_icons`.
+flutter_launcher_icons:
+  image_path: ../cliente/branding/icono.png
+  android: false
+  ios: false
+  web:
+    generate: true
+    background_color: "#211B17"
+    theme_color: "#211B17"

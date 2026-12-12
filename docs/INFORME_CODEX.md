@@ -98,3 +98,25 @@ Actualizado el 11 de diciembre de 2026.
   Firestore y Storage. Al borrar la cuenta, la limpieza local solo afecta a
   sus fotos pendientes y conserva las de otros clientes del dispositivo.
 - Las decisiones pendientes antes del piloto real están en [PRIVACIDAD](PRIVACIDAD.md).
+
+## Traspaso de Claude: publicación (`claude/semana-6-publicacion`)
+
+- Guía completa en [PUBLICACION](PUBLICACION.md): decisiones pendientes,
+  firma, capturas, textos de las fichas y respuestas de privacidad.
+- **Nombre**: `appName` en `packages/core/lib/src/app_info.dart`. Un test de
+  la app comprueba que coincide con Android e iOS.
+- **Icono y pantalla de inicio** provisionales, generados con
+  `apps/cliente/branding/generar.py`, `flutter_launcher_icons` y
+  `flutter_native_splash`. El panel usa el mismo icono.
+- **Páginas públicas** `/privacidad` y `/borrar-cuenta` en `apps/panel/web/`,
+  generadas con `dart run tool/generar_paginas.dart` a partir del texto del
+  consentimiento; un test del panel avisa si no están al día. La de borrado
+  llama a `deleteMyAccount`. `firebase.json` añade Hosting (emulador en el
+  puerto 5050).
+- El texto del consentimiento menciona ahora el nombre y el correo.
+- **Android**: firma de publicación con `android/key.properties` (fuera del
+  repositorio). **iOS**: solo iPhone y exportación de cifrado declarada.
+- Capturas de tienda en `docs/tienda/capturas/`, con datos ficticios.
+- No hay SDK de Android ni Xcode aquí: las compilaciones de publicación están
+  sin probar.
+

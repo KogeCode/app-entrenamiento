@@ -35,6 +35,12 @@ Cuentas de prueba: `entrenador@demo.test` / `demo-entrenador` y
 `flutter run --dart-define=USE_EMULATOR=true` desde `apps/cliente` (en el
 emulador de Android, añade `--dart-define=EMULATOR_HOST=10.0.2.2`).
 
+Las páginas públicas (`/privacidad` y `/borrar-cuenta`) se prueban con el
+emulador de Hosting: compila el panel (`flutter build web
+--no-web-resources-cdn` en `apps/panel`), añade `hosting` a `--only` y abre
+`http://localhost:5050/borrar-cuenta`. Publicación en las tiendas:
+[docs/PUBLICACION.md](docs/PUBLICACION.md).
+
 ## Tests
 
 ```bash
