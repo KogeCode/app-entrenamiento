@@ -62,13 +62,31 @@ function setLogsFor(session) {
   return logs;
 }
 
+// Borrar un usuario dispara la limpieza de su ficha (cleanUpDeletedAccount),
+// en segundo plano. Para no perder lo que se carga después, se actualizan los
+// usuarios existentes y solo se recrea un invitado que ya tenga contraseña,
+// esperando a que termine la limpieza.
 async function upsertUser({ uid, email, password, displayName }, claims, withPassword = true) {
+  const props = { email, displayName, emailVerified: withPassword, ...(withPassword ? { password } : {}) };
   const existing = await auth.getUser(uid).catch(() => null);
-  if (existing) await auth.deleteUser(uid);
-  await auth.createUser({
-    uid, email, displayName, emailVerified: withPassword, ...(withPassword ? { password } : {}),
-  });
+  if (existing && (withPassword || !existing.passwordHash)) {
+    await auth.updateUser(uid, props);
+  } else {
+    if (existing) {
+      await auth.deleteUser(uid);
+      await waitForCleanUp(uid);
+    }
+    await auth.createUser({ uid, ...props });
+  }
   await auth.setCustomUserClaims(uid, claims);
+}
+
+async function waitForCleanUp(uid, timeoutMs = 10_000) {
+  const ref = db.doc(`clients/${uid}`);
+  const deadline = Date.now() + timeoutMs;
+  while ((await ref.get()).exists && Date.now() < deadline) {
+    await new Promise((r) => setTimeout(r, 250));
+  }
 }
 
 const coach = accounts.coach;
@@ -96,6 +114,9 @@ for (const client of accounts.clients) {
   if (!invitedOnly) {
     Object.assign(ficha, {
       activatedAt: Timestamp.fromDate(new Date("2026-11-11T10:00:00Z")),
+      // Consentimiento ficticio aceptado al entrar por primera vez.
+      consentVersion: 1,
+      consentAt: Timestamp.fromDate(new Date("2026-11-11T10:01:00Z")),
       activeRoutineVersionId: "r1",
       routinePublishedAt: publishedAt,
       activeDietVersionId: "d1",

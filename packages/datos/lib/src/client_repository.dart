@@ -50,6 +50,13 @@ class ClientRepository {
         );
   }
 
+  /// Registra el consentimiento explícito con la hora del servidor.
+  Future<void> acceptConsent(String clientId, int version) => _client(clientId)
+      .update({
+        'consentVersion': version,
+        'consentAt': FieldValue.serverTimestamp(),
+      });
+
   /// Registros diarios entre `from` y `to` (incluidos).
   Stream<List<DailyLog>> watchDailyLogs(
     String clientId,

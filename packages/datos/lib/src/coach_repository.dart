@@ -53,6 +53,11 @@ class CoachRepository {
         'archived': archived,
       });
 
+  /// Borra un cliente dado de baja y todos sus datos, fotos incluidas.
+  Future<void> deleteClient(String clientId) => functions
+      .httpsCallable('deleteClient')
+      .call<Map<String, dynamic>>({'clientId': clientId});
+
   /// Historial de un plan de un cliente del entrenador, incluidos borradores.
   Stream<List<PlanVersion<T>>> watchVersions<T>(
     String clientId,

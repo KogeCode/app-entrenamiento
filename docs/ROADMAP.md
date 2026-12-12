@@ -42,7 +42,7 @@ debajo cualquier decisión tomada.
 - [x] Reintentar las subidas pendientes: cola persistente (`PhotoQueue`) al abrir la app, al volver a ella y con espera creciente
 - [x] Reglas de Storage para las fotos, con tests en el emulador de Storage y únicamente imágenes inventadas generadas por código
 - [x] Vista de fotos en la ficha del panel y comparación de dos semanas lado a lado por pose
-- [x] Cloud Function que borre las fotos al borrar la cuenta (`deleteClientPhotos`)
+- [x] Cloud Function que borre las fotos al borrar la cuenta (`cleanUpDeletedAccount`, antes `deleteClientPhotos`)
 - [x] Gráficas de peso medio y pasos en app y panel (`TrendChart`, sin dependencias)
 - [x] Exportar CSV de la ficha desde el panel (registros diarios, controles y series)
 - [x] Entrenos registrados de cada semana en la ficha del panel
@@ -58,8 +58,10 @@ debajo cualquier decisión tomada.
 ## Semana 6 · Publicación
 
 - [ ] Iconos, nombre comercial, capturas, fichas de privacidad (datos de salud), acceso de revisión para Apple y Google
-- [ ] Acceso para solicitar el borrado de la cuenta desde la app
-- [ ] Consentimiento explícito que mencione los datos de salud y las fotos de progreso, y documento de tratamiento de datos antes del piloto real
+- [x] Borrado de la cuenta desde la app (con contraseña) y del cliente dado de baja desde el panel, con todos sus datos y fotos (ver [PRIVACIDAD](PRIVACIDAD.md))
+- [x] Consentimiento explícito que mencione los datos de salud y las fotos de progreso, exigido también por las reglas
+- [ ] Revisión legal del texto del consentimiento, responsable del tratamiento y documento de tratamiento de datos antes del piloto real
+- [ ] Página web para solicitar el borrado (requisito de Google Play)
 
 ## Decisiones
 

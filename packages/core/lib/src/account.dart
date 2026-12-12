@@ -1,3 +1,4 @@
+import 'consent.dart';
 import 'json.dart';
 
 /// Rol de una cuenta. Lo asigna el servidor como custom claim; la app nunca
@@ -31,6 +32,8 @@ class ClientProfile {
     this.routinePublishedAt,
     this.dietPublishedAt,
     this.invitedAt,
+    this.consentVersion,
+    this.consentAt,
   });
 
   factory ClientProfile.fromJson(String id, Map<String, Object?> json) =>
@@ -46,6 +49,8 @@ class ClientProfile {
         routinePublishedAt: readDateTime(json['routinePublishedAt']),
         dietPublishedAt: readDateTime(json['dietPublishedAt']),
         invitedAt: readDateTime(json['invitedAt']),
+        consentVersion: readInt(json['consentVersion']),
+        consentAt: readDateTime(json['consentAt']),
       );
 
   final String id;
@@ -59,6 +64,15 @@ class ClientProfile {
   final DateTime? routinePublishedAt;
   final DateTime? dietPublishedAt;
   final DateTime? invitedAt;
+
+  /// Versión del texto de consentimiento aceptada y cuándo (hora del
+  /// servidor). Nula mientras no lo ha aceptado.
+  final int? consentVersion;
+  final DateTime? consentAt;
+
+  /// Debe aceptar (o volver a aceptar) el consentimiento vigente antes de
+  /// usar la app. Las reglas rechazan sus registros sin consentimiento.
+  bool get needsConsent => (consentVersion ?? 0) < currentConsentVersion;
 
   /// Fecha de la última pauta recibida (rutina o dieta), para la lista de
   /// clientes del panel.

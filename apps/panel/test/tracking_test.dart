@@ -143,6 +143,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Peso medio semanal'), findsOneWidget);
+      expect(find.textContaining('Consentimiento pendiente'), findsOneWidget);
       expect(find.textContaining('2 entrenos · 3 fotos'), findsOneWidget);
 
       await tester.tap(find.textContaining('Semana del 7/12'));

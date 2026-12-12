@@ -7,6 +7,7 @@ import 'dieta_page.dart';
 import 'entreno_page.dart';
 import 'hoy_page.dart';
 import 'journal_art.dart';
+import 'privacy_page.dart';
 import 'progreso_page.dart';
 
 /// Los cuatro accesos de la app: Hoy, Entreno, Dieta y Progreso.
@@ -42,8 +43,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
           PopupMenuButton<String>(
             tooltip: 'Cuenta',
             icon: const Icon(Icons.person_outline_rounded),
-            onSelected: (_) => ref.read(authRepositoryProvider).signOut(),
+            onSelected: (value) => switch (value) {
+              'privacy' => openPrivacy(context, clientId: widget.clientId),
+              _ => ref.read(authRepositoryProvider).signOut(),
+            },
             itemBuilder: (_) => const [
+              PopupMenuItem(
+                value: 'privacy',
+                child: Text('Privacidad y datos'),
+              ),
               PopupMenuItem(value: 'logout', child: Text('Cerrar sesión')),
             ],
           ),

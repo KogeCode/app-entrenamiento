@@ -141,16 +141,76 @@ export const confirmActivation = onCall(async (request) => {
   return { status: result };
 });
 
+// ---------- Borrado de cuenta ----------
+
 /**
- * Al borrar una cuenta de Auth se eliminan sus fotos de progreso
- * (`clients/{uid}/` en Storage). Las fotos son datos especialmente sensibles
- * y no deben sobrevivir a la cuenta. El borrado de los datos de Firestore se
- * decide en la semana 6 junto con el consentimiento y la retención.
+ * Borra todos los datos de un cliente: su ficha con todas las
+ * subcolecciones (planes, registros, entrenos, controles y feedback), su
+ * documento de `users/` y sus fotos en Storage. Es idempotente.
+ */
+async function deleteClientData(uid: string) {
+  await db.recursiveDelete(db.collection("clients").doc(uid));
+  await db.collection("users").doc(uid).delete();
+  await getStorage().bucket().deleteFiles({ prefix: `clients/${uid}/` });
+}
+
+async function deleteAuthUser(uid: string) {
+  try {
+    await auth.deleteUser(uid);
+  } catch (e) {
+    if ((e as { code?: string }).code !== "auth/user-not-found") throw e;
+  }
+}
+
+/** Minutos que puede haber pasado desde que el cliente escribió su contraseña. */
+const RECENT_LOGIN_MINUTES = 5;
+
+/**
+ * El cliente borra su cuenta desde la app (obligatorio en App Store). La app
+ * le pide antes la contraseña: el token debe ser de un inicio de sesión
+ * reciente.
+ */
+export const deleteMyAccount = onCall(async (request) => {
+  const uid = request.auth?.uid;
+  if (!uid || request.auth?.token.role !== "client") {
+    throw new HttpsError("permission-denied", "Solo para clientes.");
+  }
+  const authTime = Number(request.auth.token.auth_time ?? 0);
+  if (Date.now() / 1000 - authTime > RECENT_LOGIN_MINUTES * 60) {
+    throw new HttpsError("failed-precondition", "Vuelve a escribir tu contraseña.");
+  }
+  await deleteClientData(uid);
+  await deleteAuthUser(uid);
+  return { status: "deleted" };
+});
+
+/**
+ * El entrenador borra a un cliente suyo y todos sus datos (por ejemplo, si
+ * se lo pide por correo). Solo clientes ya dados de baja, para que no se
+ * pueda hacer por error con uno activo.
+ */
+export const deleteClient = onCall(async (request) => {
+  const coachId = requireCoach(request);
+  const clientId = requireString(request.data?.clientId, "clientId", 128);
+  const { snap } = await requireOwnClient(coachId, clientId);
+  if (snap.get("status") !== "archived") {
+    throw new HttpsError("failed-precondition", "Da de baja al cliente antes de borrarlo.");
+  }
+  await deleteClientData(clientId);
+  await deleteAuthUser(clientId);
+  return { status: "deleted" };
+});
+
+/**
+ * Red de seguridad: si una cuenta se borra por otra vía (consola de
+ * Firebase, script), se eliminan igualmente sus datos y fotos. Las fotos son
+ * datos especialmente sensibles y no deben sobrevivir a la cuenta.
  * Los disparadores de Auth solo existen en la API v1.
  */
-export const deleteClientPhotos = functionsV1
+export const cleanUpDeletedAccount = functionsV1
   .region("europe-west1")
   .auth.user()
   .onDelete(async (user) => {
-    await getStorage().bucket().deleteFiles({ prefix: `clients/${user.uid}/` });
+    // Un entrenador no tiene ficha en `clients/`: solo se borra su `users/`.
+    await deleteClientData(user.uid);
   });

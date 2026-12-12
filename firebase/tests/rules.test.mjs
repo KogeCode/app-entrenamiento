@@ -51,6 +51,7 @@ beforeEach(async () => {
         displayName: c.uid,
         email: `${c.uid}@demo.test`,
         status: "active",
+        consentVersion: 1,
       });
     }
     await setDoc(doc(admin, "clients/client-1/routineVersions/v1"), {
@@ -104,6 +105,50 @@ describe("aislamiento de clientes", () => {
     await assertFails(updateDoc(doc(db(COACH), "clients/client-1"), { status: "archived" }));
     await assertFails(updateDoc(doc(db(COACH), "clients/client-1"), { coachId: "coach-2" }));
     await assertFails(setDoc(doc(db(CLIENT), "users/client-1"), { role: "coach" }));
+  });
+});
+
+describe("consentimiento", () => {
+  const withoutConsent = () => env.withSecurityRulesDisabled((ctx) =>
+    updateDoc(doc(ctx.firestore(), "clients/client-1"), { consentVersion: 0 }));
+
+  test("sin consentimiento no se guardan datos de salud; borrar sí", async () => {
+    await withoutConsent();
+    const c = db(CLIENT);
+    await assertFails(setDoc(doc(c, "clients/client-1/dailyLogs/2026-12-07"), {
+      weightKg: 80, updatedAt: serverTimestamp(),
+    }));
+    await assertFails(setDoc(doc(c, "clients/client-1/sessions/s1"), {
+      routineVersionId: "v1", sessionId: "a", date: "2026-12-07",
+      startedAt: serverTimestamp(), updatedAt: serverTimestamp(),
+    }));
+    await assertFails(setDoc(doc(c, "clients/client-1/checkIns/2026-12-07"), {
+      answers: {}, status: "submitted", submittedAt: serverTimestamp(),
+    }));
+    await assertSucceeds(deleteDoc(doc(c, "clients/client-1/dailyLogs/2026-12-07")));
+  });
+
+  test("el cliente acepta con la hora del servidor y sin tocar nada más", async () => {
+    await withoutConsent();
+    const ref = doc(db(CLIENT), "clients/client-1");
+    await assertFails(updateDoc(ref, { consentVersion: 1, consentAt: new Date() }));
+    await assertFails(updateDoc(ref, {
+      consentVersion: 1, consentAt: serverTimestamp(), status: "active", displayName: "x",
+    }));
+    await assertFails(updateDoc(ref, { consentVersion: 0, consentAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(ref, { consentVersion: 1, consentAt: serverTimestamp() }));
+    await assertSucceeds(setDoc(doc(db(CLIENT), "clients/client-1/dailyLogs/2026-12-07"), {
+      weightKg: 80, updatedAt: serverTimestamp(),
+    }));
+    // No se puede volver a una versión anterior ni aceptar por otro.
+    await assertSucceeds(updateDoc(ref, { consentVersion: 2, consentAt: serverTimestamp() }));
+    await assertFails(updateDoc(ref, { consentVersion: 1, consentAt: serverTimestamp() }));
+    await assertFails(updateDoc(doc(db(CLIENT), "clients/client-2"), {
+      consentVersion: 1, consentAt: serverTimestamp(),
+    }));
+    await assertFails(updateDoc(doc(db(COACH), "clients/client-1"), {
+      consentVersion: 3, consentAt: serverTimestamp(),
+    }));
   });
 });
 
