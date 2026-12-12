@@ -14,6 +14,8 @@
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
 import { FieldValue, getFirestore } from "firebase-admin/firestore";
+import { getStorage } from "firebase-admin/storage";
+import * as functionsV1 from "firebase-functions/v1";
 import { setGlobalOptions } from "firebase-functions/v2";
 import { CallableRequest, HttpsError, onCall } from "firebase-functions/v2/https";
 
@@ -138,3 +140,17 @@ export const confirmActivation = onCall(async (request) => {
   if (result === "activated") await auth.updateUser(uid, { emailVerified: true });
   return { status: result };
 });
+
+/**
+ * Al borrar una cuenta de Auth se eliminan sus fotos de progreso
+ * (`clients/{uid}/` en Storage). Las fotos son datos especialmente sensibles
+ * y no deben sobrevivir a la cuenta. El borrado de los datos de Firestore se
+ * decide en la semana 6 junto con el consentimiento y la retención.
+ * Los disparadores de Auth solo existen en la API v1.
+ */
+export const deleteClientPhotos = functionsV1
+  .region("europe-west1")
+  .auth.user()
+  .onDelete(async (user) => {
+    await getStorage().bucket().deleteFiles({ prefix: `clients/${user.uid}/` });
+  });

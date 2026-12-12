@@ -4,6 +4,7 @@ import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'check_in_page.dart';
 import 'journal_art.dart';
 import 'workout_page.dart';
 
@@ -38,6 +39,12 @@ class HoyPage extends ConsumerWidget {
     final lastWeek = checkIns
         .where((c) => c.weekStart == lastWeekStart)
         .firstOrNull;
+    final lastWeekState = checkInStateFor(
+      lastWeekStart,
+      lastWeek,
+      today,
+      vacationWeek: WeekSummary.compute(lastWeekStart, logs).isVacation,
+    );
     final isTraining = session != null;
     final day = diet?.forType(isTraining ? DayType.training : DayType.rest);
 
@@ -163,9 +170,31 @@ class HoyPage extends ConsumerWidget {
           title: 'Control semanal',
           details: [
             'Esta semana: ${_stateLabel(checkInStateFor(today.weekStart, thisWeek, today))}',
-            'Semana pasada: ${_stateLabel(checkInStateFor(lastWeekStart, lastWeek, today, vacationWeek: WeekSummary.compute(lastWeekStart, logs).isVacation))}',
+            'Semana pasada: ${_stateLabel(lastWeekState)}',
           ],
+          action: switch (thisWeek?.status) {
+            null => 'Hacer el control',
+            CheckInStatus.submitted => 'Corregir el control',
+            CheckInStatus.reviewed => 'Ver el control',
+          },
+          onPressed: () => openCheckIn(
+            context,
+            clientId: clientId,
+            weekStart: today.weekStart,
+          ),
         ),
+        if (lastWeekState == CheckInState.missed)
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton(
+              onPressed: () => openCheckIn(
+                context,
+                clientId: clientId,
+                weekStart: lastWeekStart,
+              ),
+              child: const Text('Enviar el de la semana pasada'),
+            ),
+          ),
         if (profile?.lastPlanPublishedAt case final published?) ...[
           const SizedBox(height: 14),
           Text(

@@ -51,7 +51,7 @@ flutter pub get
 for d in packages/core packages/datos packages/ui apps/cliente apps/panel; do (cd $d && flutter analyze); done
 (cd firebase/functions && npm ci && npm run build)
 (cd firebase/tests && npm ci)
-cd firebase && npx firebase-tools emulators:exec --only auth,firestore,functions "npm --prefix tests test"
+cd firebase && npx firebase-tools emulators:exec --only auth,firestore,functions,storage "npm --prefix tests test"
 ```
 
 Los tests de Firebase necesitan Java 21+ para los emuladores.
@@ -59,7 +59,7 @@ Los tests de Firebase necesitan Java 21+ para los emuladores.
 ## Arrancar en local con datos ficticios
 
 ```bash
-cd firebase && npx firebase-tools emulators:start --only auth,firestore,functions
+cd firebase && npx firebase-tools emulators:start --only auth,firestore,functions,storage
 npm --prefix firebase/tests run seed          # en otra terminal
 cd apps/panel && flutter run -d chrome --dart-define=USE_EMULATOR=true
 cd apps/cliente && flutter run --dart-define=USE_EMULATOR=true   # emulador Android: añade --dart-define=EMULATOR_HOST=10.0.2.2

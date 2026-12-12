@@ -89,6 +89,14 @@ class ClientRepository {
             'submittedAt': FieldValue.serverTimestamp(),
           });
 
+  /// Catálogo de campos del control del entrenador
+  /// (`coaches/{coachId}.checkInFields`). Sin catálogo propio, el de partida.
+  Stream<List<CheckInField>> watchCheckInFields(String coachId) => _db
+      .collection('coaches')
+      .doc(coachId)
+      .snapshots()
+      .map((s) => checkInFieldsFrom(s.data()?['checkInFields']));
+
   Stream<List<CoachFeedback>> watchFeedback(String clientId, LocalDate from) =>
       _sinceWeek(clientId, 'feedback', from).map(
         (docs) => [
@@ -179,6 +187,25 @@ class ClientRepository {
 
   Future<void> deleteSet(String clientId, SetLog set) =>
       _client(clientId).collection('setLogs').doc(set.id).delete();
+
+  // ---------- Exportación (panel) ----------
+  //
+  // Lecturas únicas de todo el historial para generar los CSV.
+
+  Future<List<DailyLog>> fetchAllDailyLogs(String clientId) async {
+    final q = await _client(clientId).collection('dailyLogs').get();
+    return [for (final d in q.docs) DailyLog.fromJson(d.id, docData(d))];
+  }
+
+  Future<List<CheckIn>> fetchAllCheckIns(String clientId) async {
+    final q = await _client(clientId).collection('checkIns').get();
+    return [for (final d in q.docs) CheckIn.fromJson(d.id, docData(d))];
+  }
+
+  Future<List<SetLog>> fetchAllSetLogs(String clientId) async {
+    final q = await _client(clientId).collection('setLogs').get();
+    return [for (final d in q.docs) SetLog.fromJson(docData(d))];
+  }
 
   Stream<List<QueryDocumentSnapshot<Map<String, dynamic>>>> _sinceWeek(
     String clientId,

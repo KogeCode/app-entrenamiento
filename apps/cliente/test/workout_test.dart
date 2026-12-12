@@ -116,9 +116,10 @@ void main() {
   Future<_FakeRepository> pumpWorkout(
     WidgetTester tester, {
     List<SetLog> history = const [],
+    Size size = const Size(420, 2600),
   }) async {
     final repo = _FakeRepository(history: history);
-    await tester.binding.setSurfaceSize(const Size(420, 2600));
+    await tester.binding.setSurfaceSize(size);
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       ProviderScope(
@@ -150,6 +151,26 @@ void main() {
       // 1 x 7-9 + 1 x 10-14 en Hip thrust, semana 4 → 0 RIR.
       expect(find.text('7-9 reps · 0 RIR'), findsOneWidget);
       expect(find.text('0 de 7 series efectivas'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'lo escrito en una serie sin guardar sigue al desplazarse por la sesión',
+    (tester) async {
+      await pumpWorkout(tester, size: const Size(420, 700));
+      await tester.tap(find.text('Serie 1').first);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, 'kg'), '97,5');
+      // Sin foco: el campo no pide mantenerse vivo por sí mismo.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pumpAndSettle();
+      final list = find.byType(Scrollable).first;
+      await tester.drag(list, const Offset(0, -6000));
+      await tester.pumpAndSettle();
+      await tester.drag(list, const Offset(0, 6000));
+      await tester.pumpAndSettle();
+      final load = find.widgetWithText(TextField, 'kg');
+      expect(tester.widget<TextField>(load).controller!.text, '97,5');
     },
   );
 

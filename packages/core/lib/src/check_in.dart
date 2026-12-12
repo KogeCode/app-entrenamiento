@@ -1,5 +1,6 @@
 import 'json.dart';
 import 'local_date.dart';
+import 'progress_photo.dart';
 
 /// Campo de selección del control semanal y sus opciones, de menor a mayor.
 class CheckInField {
@@ -58,6 +59,20 @@ const defaultCheckInFields = <CheckInField>[
   ),
 ];
 
+/// Catálogo guardado en la ficha del entrenador; si falta, está vacío o no se
+/// puede leer, el de partida ([defaultCheckInFields]).
+List<CheckInField> checkInFieldsFrom(Object? raw) {
+  try {
+    final fields = readList(raw, CheckInField.fromJson);
+    if (fields.isNotEmpty && fields.every((f) => f.options.isNotEmpty)) {
+      return fields;
+    }
+  } on Object {
+    // Formato inesperado: mejor el catálogo de partida que un control roto.
+  }
+  return defaultCheckInFields;
+}
+
 enum CheckInStatus { submitted, reviewed }
 
 /// Control semanal (`clients/{clientId}/checkIns/{weekStart}`).
@@ -72,6 +87,7 @@ class CheckIn {
     this.comments = '',
     this.submittedAt,
     this.reviewedAt,
+    this.photos = const [],
   });
 
   factory CheckIn.fromJson(String id, Map<String, Object?> json) => CheckIn(
@@ -87,6 +103,7 @@ class CheckIn {
     comments: json['comments'] as String? ?? '',
     submittedAt: readDateTime(json['submittedAt']),
     reviewedAt: readDateTime(json['reviewedAt']),
+    photos: readList(json['photos'], CheckInPhoto.fromJson),
   );
 
   /// Lunes de la semana del control; también es el ID del documento.
@@ -102,6 +119,12 @@ class CheckIn {
   final DateTime? submittedAt;
   final DateTime? reviewedAt;
 
+  /// Fotos de progreso, como mucho una por pose.
+  final List<CheckInPhoto> photos;
+
+  CheckInPhoto? photoFor(PhotoPose pose) =>
+      photos.where((p) => p.pose == pose).firstOrNull;
+
   /// El cliente puede corregirlo hasta que el entrenador lo revise.
   bool get editableByClient => status == CheckInStatus.submitted;
 
@@ -111,6 +134,9 @@ class CheckIn {
       if (!f.options.contains(answers[f.id])) f.id,
     if (sleepHours != null && (sleepHours! < 0 || sleepHours! > 24))
       'sleepHours',
+    if (photos.length > CheckInPhoto.maxPerCheckIn ||
+        photos.map((p) => p.pose).toSet().length != photos.length)
+      'photos',
   ];
 
   Map<String, Object?> toJson() => compact({
@@ -120,6 +146,7 @@ class CheckIn {
     'sleepHours': sleepHours,
     'satisfaction': satisfaction,
     'comments': comments,
+    if (photos.isNotEmpty) 'photos': [for (final p in photos) p.toJson()],
   });
 }
 

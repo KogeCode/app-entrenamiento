@@ -23,7 +23,7 @@ flutter pub get
 (cd firebase/tests && npm ci)
 
 # Terminal 1: emuladores de Auth, Firestore y Functions
-cd firebase && npx firebase-tools emulators:start --only auth,firestore,functions
+cd firebase && npx firebase-tools emulators:start --only auth,firestore,functions,storage
 
 # Terminal 2: cargar datos ficticios y abrir el panel
 npm --prefix firebase/tests run seed
@@ -40,7 +40,7 @@ emulador de Android, añade `--dart-define=EMULATOR_HOST=10.0.2.2`).
 ```bash
 (cd packages/core && dart test)        # lógica de dominio
 (cd apps/cliente && flutter test)      # widgets
-cd firebase && npx firebase-tools emulators:exec --only auth,firestore,functions "npm --prefix tests test"
+cd firebase && npx firebase-tools emulators:exec --only auth,firestore,functions,storage "npm --prefix tests test"
 ```
 
 ## Conectar con Firebase real

@@ -1,7 +1,47 @@
 rules_version = '2';
 
+// Fotos de progreso del control semanal. Ver docs/DATA_MODEL.md.
+// Rol y vínculo: custom claims, como en firestore.rules. El estado de la
+// ficha y del control se lee de Firestore (reglas entre servicios).
+// Cualquier cambio aquí debe ir acompañado de su test en firebase/tests.
 service firebase.storage {
   match /b/{bucket}/o {
+
+    function role() {
+      return request.auth != null ? request.auth.token.get('role', null) : null;
+    }
+    function clientPath(clientId) {
+      return /databases/(default)/documents/clients/$(clientId);
+    }
+    function isClientSelf(clientId) {
+      return role() == 'client'
+        && request.auth.uid == clientId
+        && firestore.exists(clientPath(clientId))
+        && firestore.get(clientPath(clientId)).data.status != 'archived';
+    }
+    function isCoachOf(clientId) {
+      return role() == 'coach'
+        && firestore.exists(clientPath(clientId))
+        && firestore.get(clientPath(clientId)).data.coachId == request.auth.uid;
+    }
+    // El control existe y el entrenador aún no lo ha revisado.
+    function checkInOpen(clientId, week) {
+      let path = /databases/(default)/documents/clients/$(clientId)/checkIns/$(week);
+      return firestore.exists(path) && firestore.get(path).data.status == 'submitted';
+    }
+
+    match /clients/{clientId}/checkIns/{week}/{file} {
+      allow read: if isClientSelf(clientId) || isCoachOf(clientId);
+      allow create, update: if isClientSelf(clientId)
+        && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && file.matches('^[A-Za-z0-9_-]{1,64}[.]jpg$')
+        && request.resource.contentType == 'image/jpeg'
+        && request.resource.size < 3 * 1024 * 1024
+        && checkInOpen(clientId, week);
+      allow delete: if isClientSelf(clientId) && checkInOpen(clientId, week);
+    }
+
+    // Todo lo demás, cerrado.
     match /{allPaths=**} {
       allow read, write: if false;
     }

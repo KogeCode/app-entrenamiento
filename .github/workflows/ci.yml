@@ -49,4 +49,4 @@ jobs:
       - run: cd firebase/functions && npm ci && npm run build
       - run: cd firebase/tests && npm ci
       - name: Tests en el emulador
-        run: cd firebase && npx --yes firebase-tools@15 emulators:exec --only auth,firestore,functions "npm --prefix tests test"
+        run: cd firebase && npx --yes firebase-tools@15 emulators:exec --only auth,firestore,functions,storage "npm --prefix tests test"

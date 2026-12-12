@@ -1,5 +1,5 @@
 // Carga los datos FICTICIOS de /seed en los emuladores de Auth y Firestore.
-//   cd firebase && npx firebase emulators:start --only auth,firestore,functions
+//   cd firebase && npx firebase emulators:start --only auth,firestore,functions,storage
 //   (en otra terminal) npm --prefix firebase/tests run seed
 //
 // Nunca apuntes este script a un proyecto real: se niega si no detecta los

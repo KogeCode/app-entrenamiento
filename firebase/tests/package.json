@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Tests de reglas y funciones contra el emulador de Firebase, y scripts de datos ficticios.",
   "scripts": {
-    "test": "node --test --test-concurrency=1 rules.test.mjs functions.test.mjs",
+    "test": "node --test --test-concurrency=1 rules.test.mjs storage.test.mjs functions.test.mjs",
     "test:rules": "node --test rules.test.mjs",
     "seed": "node seed.mjs"
   },

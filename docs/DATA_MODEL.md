@@ -39,34 +39,48 @@ Los clientes, con la función `inviteClient`.
 | `dailyLogs/{yyyy-MM-dd}` | fecha local | `weightKg`, `steps`, `cardioMinutes`, `vacation`, `updatedAt` | Cliente | Cliente y entrenador |
 | `sessions/{id}` | auto (generado en el móvil) | `routineVersionId`, `sessionId`, `date`, `startedAt`, `completedAt`, `updatedAt` | Cliente; tras crearla solo `completedAt` | Cliente y entrenador |
 | `setLogs/{id}` | `SetLog.idFor(...)` determinista, comprobado por las reglas | serie registrada (ver `SetLog`); su sesión debe existir | Cliente | Cliente y entrenador |
-| `checkIns/{yyyy-MM-dd}` | lunes de la semana | `answers`, `status`, `blockWeek`, `sleepHours`, `satisfaction`, `comments`, `submittedAt`, `reviewedAt` | Cliente (hasta revisado); entrenador solo `status → reviewed` | Cliente y entrenador |
+| `checkIns/{yyyy-MM-dd}` | lunes de la semana | `answers`, `status`, `blockWeek`, `sleepHours`, `satisfaction`, `comments`, `photos` (≤ 4), `submittedAt`, `reviewedAt` | Cliente (hasta revisado); entrenador solo `status → reviewed` | Cliente y entrenador |
 | `feedback/{yyyy-MM-dd}` | lunes de la semana | `message`, `publishedBy`, `publishedAt` | Entrenador | Cliente y entrenador |
 
-## Fotos de progreso del control semanal (semana 4)
+## Fotos de progreso del control semanal
 
-Los JPEG se guardarán en Cloud Storage en
+Los JPEG se guardan en Cloud Storage en
 `clients/{clientId}/checkIns/{yyyy-MM-dd}/{photoId}.jpg`. La fecha es el
-lunes de la semana del control, igual que en Firestore.
+lunes de la semana del control, igual que en Firestore (`checkInPhotoPath`).
 
-El documento `clients/{clientId}/checkIns/{yyyy-MM-dd}` tendrá un campo
-opcional `photos: [{id, pose, path, width, height, takenAt}]`. Contendrá
-hasta cuatro entradas, una por pose (`frente`, `perfil`, `espalda`,
-`otra`). `id` es el `photoId`, `path` es la ruta del objeto,
-`width` y `height` son dimensiones en píxeles y `takenAt` es un timestamp.
+El documento `clients/{clientId}/checkIns/{yyyy-MM-dd}` tiene un campo
+opcional `photos: [{id, pose, path, width, height, takenAt}]` con hasta
+cuatro entradas, una por pose (`frente`, `perfil`, `espalda`, `otra`). `id`
+es el `photoId` (20 caracteres aleatorios, uno nuevo en cada sustitución),
+`path` la ruta del objeto, `width` y `height` las dimensiones en píxeles y
+`takenAt` un timestamp. Las reglas de Firestore limitan la lista a cuatro;
+`CheckIn.validate` rechaza poses repetidas.
 
-Las reglas de Storage de la semana 4 permitirán:
+Antes de subirla, la app reescala la foto a 1600 px en el lado largo, aplica
+la orientación de la cámara, retira EXIF y GPS y la codifica en JPEG al 80 %
+(`processProgressPhoto`, en `packages/core`).
 
-- **Lectura** al propio cliente y a su entrenador. El vínculo se comprueba
-  con `firestore.get` en la ficha `clients/{clientId}`.
+Reglas de [Storage](../firebase/storage.rules), probadas en el emulador
+(puerto 9199) con imágenes inventadas:
+
+- **Lectura** al propio cliente (no archivado) y a su entrenador. El vínculo
+  se comprueba con `firestore.get` en la ficha `clients/{clientId}`.
 - **Subida, sustitución y borrado** solo al cliente propietario activo y
-  mientras el control de Firestore no esté revisado. Las subidas y
-  sustituciones deben declarar `image/jpeg` y pesar menos de 3 MB.
+  mientras el control de Firestore exista y esté `submitted`. Las subidas
+  deben declarar `image/jpeg`, pesar menos de 3 MB y tener un nombre
+  `[A-Za-z0-9_-]{1,64}.jpg` en la carpeta de una semana con formato de fecha.
+- Todo lo demás se deniega.
 
-La app y el panel leerán las imágenes con el SDK autenticado mediante
-`getData()`, sin `getDownloadURL()` ni enlaces públicos. La configuración
-inicial de [Storage](../firebase/storage.rules) deniega todas las operaciones
-del cliente. Se probará en el emulador de Storage (puerto 9199) con imágenes
-inventadas generadas por código.
+La app y el panel leen las imágenes con el SDK autenticado mediante
+`getData()` (`PhotoStore.download`), sin `getDownloadURL()` ni enlaces
+públicos. El panel solo pide rutas que pasan `isCheckInPhotoPath` para ese
+cliente y esa semana.
+
+Orden de escritura: primero el control en Firestore (funciona sin conexión) y
+después las fotos, desde la cola persistente de la app (`PhotoQueue`). Al
+quitar o sustituir una foto, el documento deja de listarla y la cola borra el
+objeto. Mientras una foto no se ha subido, el panel muestra «Pendiente de
+subir desde el móvil».
 
 ## Reglas clave (todas probadas)
 
@@ -103,5 +117,7 @@ inventadas generadas por código.
 | `inviteClient({email, displayName, timezone?})` | Entrenador | Crea el usuario sin contraseña, claims, `users/` y `clients/` con `status: invited`. El panel envía después el correo de activación (`sendPasswordResetEmail`). |
 | `confirmActivation()` | Cliente | `invited → active` y marca el correo como verificado. La app la llama al entrar. |
 | `setClientArchived({clientId, archived})` | Entrenador del cliente | Baja: desactiva el usuario y revoca sesiones. Reactivación: lo contrario. |
+
+| `deleteClientPhotos` (disparador de Auth v1, `onDelete`) | Servidor | Al borrar una cuenta, elimina todo `clients/{uid}/` en Storage. El borrado de los datos de Firestore se decide en la semana 6. |
 
 Las funciones requieren el plan Blaze de Firebase en producción.
