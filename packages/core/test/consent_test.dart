@@ -16,6 +16,13 @@ void main() {
     );
   });
 
+  test('una versión desconocida no acredita el consentimiento vigente', () {
+    expect(
+      profile({'consentVersion': currentConsentVersion + 1}).needsConsent,
+      isTrue,
+    );
+  });
+
   test('el texto menciona los datos de salud y las fotos', () {
     final text = [
       for (final s in consentSections) s.body,

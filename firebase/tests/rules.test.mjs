@@ -140,14 +140,24 @@ describe("consentimiento", () => {
     await assertSucceeds(setDoc(doc(db(CLIENT), "clients/client-1/dailyLogs/2026-12-07"), {
       weightKg: 80, updatedAt: serverTimestamp(),
     }));
-    // No se puede volver a una versión anterior ni aceptar por otro.
-    await assertSucceeds(updateDoc(ref, { consentVersion: 2, consentAt: serverTimestamp() }));
-    await assertFails(updateDoc(ref, { consentVersion: 1, consentAt: serverTimestamp() }));
+    // Solo se puede aceptar la versión vigente en la ficha propia.
+    await assertFails(updateDoc(ref, { consentVersion: 2, consentAt: serverTimestamp() }));
     await assertFails(updateDoc(doc(db(CLIENT), "clients/client-2"), {
       consentVersion: 1, consentAt: serverTimestamp(),
     }));
     await assertFails(updateDoc(doc(db(COACH), "clients/client-1"), {
       consentVersion: 3, consentAt: serverTimestamp(),
+    }));
+  });
+
+  test("una versión desconocida no autoriza nuevos registros de salud", async () => {
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), "clients/client-1"), { consentVersion: 2 }));
+    await assertFails(setDoc(doc(db(CLIENT), "clients/client-1/dailyLogs/2026-12-07"), {
+      weightKg: 80, updatedAt: serverTimestamp(),
+    }));
+    await assertSucceeds(updateDoc(doc(db(CLIENT), "clients/client-1"), {
+      consentVersion: 1, consentAt: serverTimestamp(),
     }));
   });
 });

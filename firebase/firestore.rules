@@ -26,11 +26,16 @@ service cloud.firestore {
         && clientData(clientId).status != 'archived';
     }
 
+    // Mantener sincronizada con currentConsentVersion en packages/core y Storage.
+    function currentConsentVersion() {
+      return 1;
+    }
+
     // Cliente activo que ya ha dado su consentimiento explícito: sin él no
     // se guardan datos de salud (registros, entrenos ni controles).
     function isConsentingClient(clientId) {
       return isClientSelf(clientId)
-        && clientData(clientId).get('consentVersion', 0) >= 1;
+        && clientData(clientId).get('consentVersion', 0) == currentConsentVersion();
     }
 
     // Entrenador propietario de la ficha.
@@ -91,12 +96,11 @@ service cloud.firestore {
         && pointerOk(clientId, 'activeRoutineVersionId', 'routineVersions', 'routinePublishedAt')
         && pointerOk(clientId, 'activeDietVersionId', 'dietVersions', 'dietPublishedAt');
       // El cliente solo registra su consentimiento, con la hora del servidor
-      // y sin bajar de versión.
+      // y la versión vigente del texto.
       allow update: if isClientSelf(clientId)
         && changedOnly(['consentVersion', 'consentAt'])
         && data().consentVersion is int
-        && data().consentVersion >= 1
-        && data().consentVersion >= resource.data.get('consentVersion', 0)
+        && data().consentVersion == currentConsentVersion()
         && stampedNow('consentAt');
       allow create, delete: if false;
 

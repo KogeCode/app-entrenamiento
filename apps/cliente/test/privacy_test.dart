@@ -53,10 +53,11 @@ class _FakeAuthRepository implements AuthRepository {
 }
 
 class _FakeQueue implements PhotoQueue {
-  var cleared = false;
+  String? clearedClient;
 
   @override
-  Future<void> clear() async => cleared = true;
+  Future<void> clearForClient(String clientId) async =>
+      clearedClient = clientId;
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
@@ -149,7 +150,8 @@ void main() {
             home: Builder(
               builder: (context) => Scaffold(
                 body: TextButton(
-                  onPressed: () => openDeleteAccount(context),
+                  onPressed: () =>
+                      openDeleteAccount(context, clientId: clientId),
                   child: const Text('abrir'),
                 ),
               ),
@@ -170,7 +172,7 @@ void main() {
       await tester.tap(confirm);
       await tester.pumpAndSettle();
       expect(find.text('La contraseña no es correcta.'), findsOneWidget);
-      expect(queue.cleared, isFalse);
+      expect(queue.clearedClient, isNull);
 
       await tester.enterText(
         find.byKey(const Key('deletePassword')),
@@ -178,7 +180,7 @@ void main() {
       );
       await tester.tap(confirm);
       await tester.pumpAndSettle();
-      expect(queue.cleared, isTrue);
+      expect(queue.clearedClient, clientId);
       expect(find.text('abrir'), findsOneWidget);
       expect(find.text('Tu cuenta y tus datos se han borrado'), findsOneWidget);
     },

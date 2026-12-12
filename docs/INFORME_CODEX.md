@@ -77,7 +77,7 @@ Actualizado el 11 de diciembre de 2026.
 
 ## Traspaso de Claude: privacidad (`claude/semana-6-privacidad`)
 
-- Parte de `claude/semana-4` (PR #3): fusionar antes ese PR.
+- Integración preparada sobre `main` tras la fusión del [PR #3](https://github.com/KogeCode/app-entrenamiento/pull/3).
 - **Consentimiento explícito** (`consent_page.dart`, texto en
   `packages/core/lib/src/consent.dart`, borrador para revisión legal): se pide
   al entrar mientras la ficha no tenga la versión vigente. Se guarda
@@ -94,4 +94,7 @@ Actualizado el 11 de diciembre de 2026.
   consentimiento ficticio; el invitado lo verá al entrar.
 - Probado en navegador contra los emuladores: consentimiento, contraseña
   incorrecta (no borra nada), borrado completo desde la app y desde el panel.
-- **Pendiente de decidir** (no es código): ver [PRIVACIDAD](PRIVACIDAD.md).
+- La versión vigente se comprueba tanto en la app como en las reglas de
+  Firestore y Storage. Al borrar la cuenta, la limpieza local solo afecta a
+  sus fotos pendientes y conserva las de otros clientes del dispositivo.
+- Las decisiones pendientes antes del piloto real están en [PRIVACIDAD](PRIVACIDAD.md).

@@ -6,6 +6,7 @@
 library;
 
 /// Versión vigente del texto. Se guarda en `clients/{id}.consentVersion`.
+/// Al actualizarla, actualizar también las reglas de Firestore y Storage.
 const currentConsentVersion = 1;
 
 /// Datos del responsable del tratamiento (nombre o razón social, NIF y

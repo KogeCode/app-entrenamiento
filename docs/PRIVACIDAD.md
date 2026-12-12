@@ -11,12 +11,13 @@ código y lo que falta decidir antes del piloto con clientes reales.
   fotos de progreso, quién los ve, dónde se guardan, cuánto tiempo y cómo
   retirarlo (borrando la cuenta).
 - **Cuándo se pide**: al entrar en la app, antes de cualquier pantalla,
-  mientras `clients/{id}.consentVersion` sea menor que
+  mientras `clients/{id}.consentVersion` sea distinta de
   `currentConsentVersion`. Si el texto cambia de forma relevante, se sube
-  esa constante y se vuelve a pedir a todos.
+  esa constante y la versión que exigen las reglas de Firestore y Storage.
+  Se vuelve a pedir a todos.
 - **Cómo se registra**: `consentVersion` y `consentAt` (hora del servidor)
-  en la ficha del cliente. Solo el propio cliente puede escribirlos y nunca
-  bajar de versión.
+  en la ficha del cliente. Solo el propio cliente puede registrar el
+  consentimiento para la versión vigente.
 - **Garantía en servidor**: sin consentimiento, las reglas de Firestore
   rechazan registros diarios, entrenos, series y controles, y las de Storage
   rechazan las fotos. Borrar sí se permite.

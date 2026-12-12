@@ -85,9 +85,9 @@ subir desde el móvil».
 ## Consentimiento
 
 `clients/{clientId}.consentVersion` (entero) y `consentAt` (hora del
-servidor). Solo el propio cliente los escribe, sin bajar de versión. Sin
-`consentVersion >= 1` las reglas rechazan sus registros, entrenos, series,
-controles y fotos. Ver [PRIVACIDAD](PRIVACIDAD.md).
+servidor). Solo el propio cliente puede registrar el consentimiento para la
+versión vigente. Las reglas exigen esa versión para guardar registros,
+entrenos, series, controles y fotos. Ver [PRIVACIDAD](PRIVACIDAD.md).
 
 ## Reglas clave (todas probadas)
 

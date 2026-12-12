@@ -24,9 +24,9 @@ service firebase.storage {
         && firestore.exists(clientPath(clientId))
         && firestore.get(clientPath(clientId)).data.coachId == request.auth.uid;
     }
-    // Sin consentimiento explícito no se suben fotos.
+    // Misma versión vigente que en packages/core y las reglas de Firestore.
     function hasConsent(clientId) {
-      return firestore.get(clientPath(clientId)).data.get('consentVersion', 0) >= 1;
+      return firestore.get(clientPath(clientId)).data.get('consentVersion', 0) == 1;
     }
     // El control existe y el entrenador aún no lo ha revisado.
     function checkInOpen(clientId, week) {

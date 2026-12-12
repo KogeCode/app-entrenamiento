@@ -328,6 +328,22 @@ void main() {
       expect(store.uploaded, isEmpty);
     });
 
+    test('borrar la cuenta conserva la cola de otros clientes', () async {
+      final store = _FakeStore()..offline = true;
+      final queue = PhotoQueue(DirectoryQueueFiles(dir.path), store);
+      addTearDown(queue.dispose);
+      final otherPath = checkInPhotoPath('$clientId-otro', week, 'abc123');
+      await queue.enqueueUpload(path, fakeJpeg);
+      await queue.enqueueUpload(otherPath, fakeJpeg);
+      await queue.flush();
+
+      await queue.clearForClient(clientId);
+
+      expect(await queue.localBytes(path), isNull);
+      expect(await queue.localBytes(otherPath), fakeJpeg);
+      expect(queue.pending.value, {otherPath});
+    });
+
     test('descarta lo que no se consigue en 14 días', () async {
       var now = DateTime(2026, 12, 7);
       final store = _FakeStore()..offline = true;

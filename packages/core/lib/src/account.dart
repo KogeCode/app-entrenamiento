@@ -72,7 +72,7 @@ class ClientProfile {
 
   /// Debe aceptar (o volver a aceptar) el consentimiento vigente antes de
   /// usar la app. Las reglas rechazan sus registros sin consentimiento.
-  bool get needsConsent => (consentVersion ?? 0) < currentConsentVersion;
+  bool get needsConsent => consentVersion != currentConsentVersion;
 
   /// Fecha de la última pauta recibida (rutina o dieta), para la lista de
   /// clientes del panel.

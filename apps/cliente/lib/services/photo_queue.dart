@@ -163,16 +163,15 @@ class PhotoQueue {
 
   Future<void> _deleteLocal(String path) => _files.delete(_nameFor(path));
 
-  /// Olvida todo lo pendiente y borra las fotos guardadas en el móvil (al
-  /// borrar la cuenta).
-  Future<void> clear() async {
+  /// Elimina las fotos locales y las operaciones pendientes de esta cuenta.
+  Future<void> clearForClient(String clientId) async {
     final entries = await _load();
-    for (final e in [...entries]) {
-      if (e.upload) await _deleteLocal(e.path);
+    final prefix = 'clients/$clientId/checkIns/';
+    for (final entry
+        in entries.where((e) => e.path.startsWith(prefix)).toList()) {
+      await _drop(entry);
     }
-    entries.clear();
-    _retry?.cancel();
-    await _save();
+    if (entries.isEmpty) _retry?.cancel();
   }
 
   void dispose() {

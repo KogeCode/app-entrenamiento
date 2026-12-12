@@ -113,6 +113,13 @@ describe("fotos de progreso", () => {
     await assertFails(put(CLIENT, PATH));
   });
 
+  test("una versión de consentimiento desconocida no autoriza subidas", async () => {
+    await setCheckIn("submitted");
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), "clients/client-1"), { consentVersion: 2 }));
+    await assertFails(put(CLIENT, PATH));
+  });
+
   test("un cliente dado de baja deja de verlas", async () => {
     await setCheckIn("submitted");
     await assertSucceeds(put(CLIENT, PATH));

@@ -83,7 +83,7 @@ class _ConsentPageState extends ConsumerState<ConsentPage> {
         TextButton(
           onPressed: () {
             Navigator.pop(context);
-            openDeleteAccount(context);
+            openDeleteAccount(context, clientId: widget.clientId);
           },
           child: const Text('Borrar mi cuenta'),
         ),

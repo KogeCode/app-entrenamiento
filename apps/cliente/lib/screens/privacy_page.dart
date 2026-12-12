@@ -11,8 +11,14 @@ Future<void> openPrivacy(BuildContext context, {required String clientId}) =>
       MaterialPageRoute<void>(builder: (_) => PrivacyPage(clientId: clientId)),
     );
 
-Future<void> openDeleteAccount(BuildContext context) => Navigator.of(context)
-    .push(MaterialPageRoute<void>(builder: (_) => const DeleteAccountPage()));
+Future<void> openDeleteAccount(
+  BuildContext context, {
+  required String clientId,
+}) => Navigator.of(context).push(
+  MaterialPageRoute<void>(
+    builder: (_) => DeleteAccountPage(clientId: clientId),
+  ),
+);
 
 /// Qué se guarda, cuándo se aceptó y cómo borrar la cuenta.
 class PrivacyPage extends ConsumerWidget {
@@ -62,7 +68,8 @@ class PrivacyPage extends ConsumerWidget {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: theme.colorScheme.error,
                         ),
-                        onPressed: () => openDeleteAccount(context),
+                        onPressed: () =>
+                            openDeleteAccount(context, clientId: clientId),
                         icon: const Icon(Icons.delete_forever_outlined),
                         label: const Text('Borrar mi cuenta'),
                       ),
@@ -80,7 +87,9 @@ class PrivacyPage extends ConsumerWidget {
 
 /// Confirmación con contraseña antes de borrar la cuenta.
 class DeleteAccountPage extends ConsumerStatefulWidget {
-  const DeleteAccountPage({super.key});
+  const DeleteAccountPage({super.key, required this.clientId});
+
+  final String clientId;
 
   @override
   ConsumerState<DeleteAccountPage> createState() => _DeleteAccountPageState();
@@ -109,6 +118,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final queue = ref.read(photoQueueProvider);
+    final clientId = widget.clientId;
     try {
       await ref.read(authRepositoryProvider).deleteMyAccount(_password.text);
     } on Object catch (e) {
@@ -121,7 +131,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
       return;
     }
     // Fotos que quedaran en el móvil sin subir.
-    await queue.clear();
+    await queue.clearForClient(clientId);
     navigator.popUntil((route) => route.isFirst);
     messenger.showSnackBar(
       const SnackBar(content: Text('Tu cuenta y tus datos se han borrado')),
