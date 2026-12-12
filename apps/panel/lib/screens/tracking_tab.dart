@@ -52,6 +52,16 @@ class TrackingTab extends ConsumerWidget {
             _ExportMenu(profile: profile, routine: routine, fields: fields),
           ],
         ),
+        const SizedBox(height: 4),
+        Text(switch ((profile.consentVersion, profile.consentAt)) {
+          (null || 0, _) =>
+            'Consentimiento pendiente: el cliente aún no '
+                'puede guardar datos.',
+          (final v?, final at?) =>
+            'Consentimiento aceptado el ${shortDate(at.toLocal())} '
+                '(versión $v${profile.needsConsent ? ', hay una más reciente' : ''}).',
+          (final v?, null) => 'Consentimiento aceptado (versión $v).',
+        }, style: Theme.of(context).textTheme.bodySmall),
         const SizedBox(height: 12),
         Card(
           child: Padding(

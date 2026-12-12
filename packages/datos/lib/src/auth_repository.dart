@@ -1,4 +1,5 @@
 import 'package:entrenamiento_core/entrenamiento_core.dart';
+import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_setup.dart';
@@ -56,11 +57,47 @@ class AuthRepository {
   Future<void> sendPasswordEmail(String email) =>
       _auth.sendPasswordResetEmail(email: email.trim());
 
+  /// Borra la cuenta del cliente y todos sus datos. Pide antes la
+  /// contraseña: el servidor exige un inicio de sesión reciente.
+  Future<void> deleteMyAccount(String password) async {
+    final user = _auth.currentUser;
+    final email = user?.email;
+    if (user == null || email == null) {
+      throw StateError('No hay sesión iniciada.');
+    }
+    await user.reauthenticateWithCredential(
+      EmailAuthProvider.credential(email: email, password: password),
+    );
+    // Token nuevo, con la hora de este inicio de sesión.
+    await user.getIdToken(true);
+    await functions
+        .httpsCallable('deleteMyAccount')
+        .call<Map<String, dynamic>>({});
+    await _auth.signOut();
+  }
+
   /// Marca la cuenta del cliente como activa tras su primer inicio de sesión.
   Future<void> confirmActivation() => functions
       .httpsCallable('confirmActivation')
       .call<Map<String, dynamic>>({});
 }
+
+/// Mensaje en español para los errores al borrar la cuenta.
+String deleteAccountErrorMessage(Object error) => switch (error) {
+  FirebaseAuthException(
+    code: 'wrong-password' ||
+        'invalid-credential' ||
+        'invalid-login-credentials',
+  ) =>
+    'La contraseña no es correcta.',
+  FirebaseAuthException(code: 'network-request-failed') ||
+  FirebaseFunctionsException(
+    code: 'unavailable',
+  ) => 'Necesitas conexión para borrar la cuenta.',
+  FirebaseFunctionsException(:final message?) => message,
+  FirebaseAuthException() => authErrorMessage(error),
+  _ => 'No se ha podido borrar la cuenta. Inténtalo de nuevo.',
+};
 
 /// Mensaje en español para los errores de inicio de sesión.
 String authErrorMessage(Object error) {

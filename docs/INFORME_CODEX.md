@@ -52,8 +52,9 @@ Actualizado el 11 de diciembre de 2026.
   emulador. Firestore admite `photos` (hasta cuatro) en el control.
   `PhotoStore` lee con `getData()`; nunca con enlaces públicos. El proyecto
   de demostración usa el bucket `demo-app-entrenamiento.appspot.com`.
-- **Cloud Function** `deleteClientPhotos`: al borrar una cuenta elimina sus
-  fotos. Probada en el emulador.
+- **Cloud Function** `deleteClientPhotos` (renombrada a
+  `cleanUpDeletedAccount` en la rama de privacidad): al borrar una cuenta
+  elimina sus fotos. Probada en el emulador.
 - **Panel** (`tracking_tab.dart`): gráficas de peso y pasos, entrenos de
   cada semana, respuestas según el catálogo del entrenador, fotos con
   comparación de dos semanas por pose y exportación CSV (registros, controles
@@ -73,3 +74,24 @@ Actualizado el 11 de diciembre de 2026.
 - **Pendiente**: notificaciones (opcional, aplazadas) y, en la semana 6, el
   consentimiento que mencione las fotos y el borrado de los datos de
   Firestore al borrar la cuenta.
+
+## Traspaso de Claude: privacidad (`claude/semana-6-privacidad`)
+
+- Parte de `claude/semana-4` (PR #3): fusionar antes ese PR.
+- **Consentimiento explícito** (`consent_page.dart`, texto en
+  `packages/core/lib/src/consent.dart`, borrador para revisión legal): se pide
+  al entrar mientras la ficha no tenga la versión vigente. Se guarda
+  `consentVersion` y `consentAt` con la hora del servidor. Sin él, las reglas
+  de Firestore y Storage rechazan registros, entrenos, controles y fotos.
+- **Borrar la cuenta desde la app** («Privacidad y datos», con contraseña):
+  Cloud Function `deleteMyAccount` borra la ficha con todas sus
+  subcolecciones, `users/`, las fotos y la cuenta. **Desde el panel**, el
+  entrenador puede borrar un cliente ya dado de baja escribiendo su nombre
+  (`deleteClient`). El disparador `cleanUpDeletedAccount` cubre el borrado por
+  otras vías.
+- **Seed**: ya no borra y recrea los usuarios (el disparador de limpieza
+  borraría lo recién cargado); los actualiza. El cliente activo de demo trae
+  consentimiento ficticio; el invitado lo verá al entrar.
+- Probado en navegador contra los emuladores: consentimiento, contraseña
+  incorrecta (no borra nada), borrado completo desde la app y desde el panel.
+- **Pendiente de decidir** (no es código): ver [PRIVACIDAD](PRIVACIDAD.md).

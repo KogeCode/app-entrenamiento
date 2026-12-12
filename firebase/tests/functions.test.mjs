@@ -98,9 +98,11 @@ test("un entrenador no puede dar de baja clientes ajenos", async () => {
   await assert.rejects(call("setClientArchived", { clientId: client.uid, archived: true }), /no encontrado/);
 });
 
-test("borrar la cuenta elimina sus fotos de progreso", async () => {
+test("borrar la cuenta por otra vía elimina también sus datos y fotos", async () => {
   const bucket = getAdminStorage(adminApp).bucket();
   const user = await adminAuth.createUser({ email: `borrado-${Date.now()}@demo.test` });
+  await adminDb.doc(`clients/${user.uid}`).set({ coachId: "coach-x", status: "active" });
+  await adminDb.doc(`clients/${user.uid}/dailyLogs/2026-12-07`).set({ weightKg: 80 });
   const other = await adminAuth.createUser({ email: `se-queda-${Date.now()}@demo.test` });
   // Bytes inventados: solo importa que existan los objetos.
   const fake = Buffer.from([0xff, 0xd8, 0xff, 0xd9]);
@@ -116,8 +118,72 @@ test("borrar la cuenta elimina sus fotos de progreso", async () => {
     [left] = await bucket.getFiles({ prefix: `clients/${user.uid}/` });
   } while (left.length > 0 && Date.now() < deadline);
   assert.equal(left.length, 0, "no quedan fotos del cliente borrado");
+  assert.equal((await adminDb.doc(`clients/${user.uid}/dailyLogs/2026-12-07`).get()).exists, false);
+  assert.equal((await adminDb.doc(`clients/${user.uid}`).get()).exists, false);
   const [kept] = await bucket.file(theirs).exists();
   assert.equal(kept, true, "las fotos de otros clientes siguen");
   await adminAuth.deleteUser(other.uid);
   await bucket.file(theirs).delete();
+});
+
+/** Cliente inventado con datos en Firestore y una foto en Storage. */
+async function clientWithData(coachUid, archived = false) {
+  const email = `borrar-${Date.now()}-${Math.random().toString(36).slice(2, 7)}@demo.test`;
+  const user = await adminAuth.createUser({ email, password: "demo-borrar" });
+  await adminAuth.setCustomUserClaims(user.uid, { role: "client", coachId: coachUid });
+  const ref = adminDb.doc(`clients/${user.uid}`);
+  await ref.set({
+    coachId: coachUid, displayName: "Cliente Borrable", email,
+    status: archived ? "archived" : "active", consentVersion: 1,
+  });
+  await adminDb.doc(`users/${user.uid}`).set({ role: "client", coachId: coachUid });
+  await ref.collection("dailyLogs").doc("2026-12-07").set({ weightKg: 80 });
+  await ref.collection("checkIns").doc("2026-12-07").set({ status: "submitted", answers: {} });
+  const photo = `clients/${user.uid}/checkIns/2026-12-07/frente.jpg`;
+  await getAdminStorage(adminApp).bucket().file(photo)
+    .save(Buffer.from([0xff, 0xd8, 0xff, 0xd9]), { contentType: "image/jpeg" });
+  return { uid: user.uid, email, photo };
+}
+
+async function assertNoData(uid) {
+  assert.equal((await adminDb.doc(`clients/${uid}`).get()).exists, false);
+  assert.equal((await adminDb.collection(`clients/${uid}/dailyLogs`).get()).size, 0);
+  assert.equal((await adminDb.collection(`clients/${uid}/checkIns`).get()).size, 0);
+  assert.equal((await adminDb.doc(`users/${uid}`).get()).exists, false);
+  const [files] = await getAdminStorage(adminApp).bucket().getFiles({ prefix: `clients/${uid}/` });
+  assert.equal(files.length, 0);
+  await assert.rejects(adminAuth.getUser(uid), /no user record|user-not-found/i);
+}
+
+test("el cliente borra su cuenta y todos sus datos", async () => {
+  const c = await clientWithData(COACH.uid);
+  await signInWithEmailAndPassword(auth, COACH.email, COACH.password);
+  await assert.rejects(call("deleteMyAccount", {}), /Solo para clientes/);
+
+  await signInWithEmailAndPassword(auth, c.email, "demo-borrar");
+  assert.equal((await call("deleteMyAccount", {})).status, "deleted");
+  await assertNoData(c.uid);
+});
+
+test("el entrenador borra a un cliente suyo solo si está de baja", async () => {
+  const active = await clientWithData(COACH.uid);
+  const archived = await clientWithData(COACH.uid, true);
+  const other = await adminAuth.createUser({ email: `otro-${Date.now()}@demo.test`, password: "demo-otro" });
+  await adminAuth.setCustomUserClaims(other.uid, { role: "coach" });
+
+  await signInWithEmailAndPassword(auth, other.email, "demo-otro");
+  await assert.rejects(call("deleteClient", { clientId: archived.uid }), /no encontrado/);
+
+  await signInWithEmailAndPassword(auth, COACH.email, COACH.password);
+  await assert.rejects(call("deleteClient", { clientId: active.uid }), /Da de baja/);
+  assert.equal((await adminDb.doc(`clients/${active.uid}`).get()).exists, true);
+
+  assert.equal((await call("deleteClient", { clientId: archived.uid })).status, "deleted");
+  await assertNoData(archived.uid);
+
+  await signInWithEmailAndPassword(auth, active.email, "demo-borrar");
+  await assert.rejects(call("deleteClient", { clientId: active.uid }), /Solo el entrenador/);
+  await signOut(auth);
+  await adminAuth.deleteUser(active.uid);
+  await adminAuth.deleteUser(other.uid);
 });

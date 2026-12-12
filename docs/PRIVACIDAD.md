@@ -1,0 +1,52 @@
+# Privacidad: consentimiento y borrado de cuenta
+
+La app guarda datos de salud (peso, sueño, estrés, fatiga, lesiones en
+comentarios) y fotos de progreso. Este documento resume lo que ya hace el
+código y lo que falta decidir antes del piloto con clientes reales.
+
+## Consentimiento explícito
+
+- **Texto**: [`packages/core/lib/src/consent.dart`](../packages/core/lib/src/consent.dart).
+  Es un **borrador** para revisión legal. Menciona los datos de salud, las
+  fotos de progreso, quién los ve, dónde se guardan, cuánto tiempo y cómo
+  retirarlo (borrando la cuenta).
+- **Cuándo se pide**: al entrar en la app, antes de cualquier pantalla,
+  mientras `clients/{id}.consentVersion` sea menor que
+  `currentConsentVersion`. Si el texto cambia de forma relevante, se sube
+  esa constante y se vuelve a pedir a todos.
+- **Cómo se registra**: `consentVersion` y `consentAt` (hora del servidor)
+  en la ficha del cliente. Solo el propio cliente puede escribirlos y nunca
+  bajar de versión.
+- **Garantía en servidor**: sin consentimiento, las reglas de Firestore
+  rechazan registros diarios, entrenos, series y controles, y las de Storage
+  rechazan las fotos. Borrar sí se permite.
+- **Si no acepta**: puede cerrar sesión o borrar su cuenta.
+- **Panel**: la pestaña de seguimiento muestra si el cliente ha aceptado y
+  cuándo.
+
+## Borrado de cuenta y datos
+
+| Vía | Quién | Qué borra |
+|---|---|---|
+| App → Cuenta → «Privacidad y datos» → «Borrar mi cuenta» | Cliente, tras volver a escribir su contraseña (inicio de sesión de hace menos de 5 minutos) | Ficha con todas sus subcolecciones (planes, registros, entrenos, series, controles, feedback), `users/{uid}`, fotos en Storage y la cuenta de Auth. También las fotos pendientes en el móvil. |
+| Panel → cliente dado de baja → «Borrar cliente y sus datos» | Entrenador, escribiendo el nombre del cliente | Lo mismo. Solo clientes dados de baja, para evitar errores. |
+| Borrado de la cuenta por otra vía (consola, script) | Servidor (`cleanUpDeletedAccount`) | Ficha, `users/{uid}` y fotos. |
+
+App Store exige que la cuenta se pueda borrar desde la propia app; Google
+Play pide además un enlace web para solicitarlo (ver pendientes).
+
+## Pendiente antes del piloto real
+
+- Revisión legal del texto y decidir **quién es el responsable del
+  tratamiento** (rellenar `consentControllerDetails`) y si el mantenimiento
+  implica un encargo de tratamiento.
+- Confirmar la **ubicación** de Firestore y Storage del proyecto `prod`
+  (por ejemplo, en la UE) y reflejarla en el texto si se quiere precisar.
+- **Retención**: hoy, al borrar, no queda nada. Si el entrenador necesita
+  conservar algo (por ejemplo, facturación), decidirlo y documentarlo.
+- **Copia de los datos**: el texto dice que el cliente puede pedirla al
+  entrenador, que la obtiene con la exportación CSV del panel. Las fotos no
+  se exportan: decidir si hace falta.
+- **Google Play**: publicar una página web para solicitar el borrado sin
+  instalar la app (requisito de la ficha de la tienda).
+- Fichas de privacidad de App Store y Google Play (datos de salud y fotos).

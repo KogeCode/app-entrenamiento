@@ -82,6 +82,13 @@ quitar o sustituir una foto, el documento deja de listarla y la cola borra el
 objeto. Mientras una foto no se ha subido, el panel muestra «Pendiente de
 subir desde el móvil».
 
+## Consentimiento
+
+`clients/{clientId}.consentVersion` (entero) y `consentAt` (hora del
+servidor). Solo el propio cliente los escribe, sin bajar de versión. Sin
+`consentVersion >= 1` las reglas rechazan sus registros, entrenos, series,
+controles y fotos. Ver [PRIVACIDAD](PRIVACIDAD.md).
+
 ## Reglas clave (todas probadas)
 
 - Un cliente solo accede a su ficha y subcolecciones, y deja de hacerlo al
@@ -118,6 +125,8 @@ subir desde el móvil».
 | `confirmActivation()` | Cliente | `invited → active` y marca el correo como verificado. La app la llama al entrar. |
 | `setClientArchived({clientId, archived})` | Entrenador del cliente | Baja: desactiva el usuario y revoca sesiones. Reactivación: lo contrario. |
 
-| `deleteClientPhotos` (disparador de Auth v1, `onDelete`) | Servidor | Al borrar una cuenta, elimina todo `clients/{uid}/` en Storage. El borrado de los datos de Firestore se decide en la semana 6. |
+| `deleteMyAccount()` | Cliente con inicio de sesión de hace menos de 5 minutos | Borra su ficha con todas las subcolecciones, `users/{uid}`, sus fotos y su cuenta de Auth. |
+| `deleteClient({clientId})` | Entrenador del cliente, solo si está dado de baja | Lo mismo para ese cliente. |
+| `cleanUpDeletedAccount` (disparador de Auth v1, `onDelete`) | Servidor | Si una cuenta se borra por otra vía, elimina su ficha, `users/{uid}` y sus fotos. |
 
 Las funciones requieren el plan Blaze de Firebase en producción.
