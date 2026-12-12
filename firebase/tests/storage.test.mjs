@@ -7,7 +7,7 @@ import {
   assertSucceeds,
   initializeTestEnvironment,
 } from "@firebase/rules-unit-testing";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, updateDoc } from "firebase/firestore";
 
 const PROJECT_ID = "demo-app-entrenamiento";
 const COACH = { uid: "coach-1", claims: { role: "coach" } };
@@ -58,6 +58,7 @@ beforeEach(async () => {
     for (const c of [CLIENT, OTHER_CLIENT]) {
       await setDoc(doc(db, "clients", c.uid), {
         coachId: "coach-1", displayName: c.uid, email: `${c.uid}@demo.test`, status: "active",
+        consentVersion: 1,
       });
     }
   });
@@ -103,6 +104,20 @@ describe("fotos de progreso", () => {
     await assertFails(storage(OTHER_CLIENT).ref(PATH).getMetadata());
     await assertFails(put(OTHER_CLIENT, PATH));
     await assertFails(env.unauthenticatedContext().storage().ref(PATH).getMetadata());
+  });
+
+  test("sin consentimiento no se suben fotos", async () => {
+    await setCheckIn("submitted");
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), "clients/client-1"), { consentVersion: 0 }));
+    await assertFails(put(CLIENT, PATH));
+  });
+
+  test("una versión de consentimiento desconocida no autoriza subidas", async () => {
+    await setCheckIn("submitted");
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), "clients/client-1"), { consentVersion: 2 }));
+    await assertFails(put(CLIENT, PATH));
   });
 
   test("un cliente dado de baja deja de verlas", async () => {

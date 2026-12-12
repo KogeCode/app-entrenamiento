@@ -24,6 +24,10 @@ service firebase.storage {
         && firestore.exists(clientPath(clientId))
         && firestore.get(clientPath(clientId)).data.coachId == request.auth.uid;
     }
+    // Misma versión vigente que en packages/core y las reglas de Firestore.
+    function hasConsent(clientId) {
+      return firestore.get(clientPath(clientId)).data.get('consentVersion', 0) == 1;
+    }
     // El control existe y el entrenador aún no lo ha revisado.
     function checkInOpen(clientId, week) {
       let path = /databases/(default)/documents/clients/$(clientId)/checkIns/$(week);
@@ -33,6 +37,7 @@ service firebase.storage {
     match /clients/{clientId}/checkIns/{week}/{file} {
       allow read: if isClientSelf(clientId) || isCoachOf(clientId);
       allow create, update: if isClientSelf(clientId)
+        && hasConsent(clientId)
         && week.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
         && file.matches('^[A-Za-z0-9_-]{1,64}[.]jpg$')
         && request.resource.contentType == 'image/jpeg'

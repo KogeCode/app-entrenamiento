@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 
+import 'consent_page.dart';
 import 'home_shell.dart';
 import 'login_page.dart';
 
@@ -62,6 +63,9 @@ class _ActivatedClientState extends ConsumerState<_ActivatedClient> {
         _requested = false;
       });
     }
-    return HomeShell(clientId: widget.clientId);
+    return ConsentGate(
+      clientId: widget.clientId,
+      child: HomeShell(clientId: widget.clientId),
+    );
   }
 }

@@ -256,6 +256,17 @@ class _ClientMenu extends ConsumerWidget {
               () => repo.setArchived(client.id, archived: false),
               'Cliente reactivado',
             );
+          case 'delete':
+            final ok = await showDialog<bool>(
+              context: context,
+              builder: (_) => DeleteClientDialog(client: client),
+            );
+            if (ok == true) {
+              await run(
+                () => repo.deleteClient(client.id),
+                'Cliente y datos borrados',
+              );
+            }
         }
       },
       itemBuilder: (_) => [
@@ -266,8 +277,84 @@ class _ClientMenu extends ConsumerWidget {
           ),
         if (client.status != ClientStatus.archived)
           const PopupMenuItem(value: 'archive', child: Text('Dar de baja')),
-        if (client.status == ClientStatus.archived)
+        if (client.status == ClientStatus.archived) ...[
           const PopupMenuItem(value: 'restore', child: Text('Reactivar')),
+          const PopupMenuItem(
+            value: 'delete',
+            child: Text('Borrar cliente y sus datos'),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// Confirmación del borrado definitivo: hay que escribir el nombre del
+/// cliente. Devuelve `true` si se confirma.
+class DeleteClientDialog extends StatefulWidget {
+  const DeleteClientDialog({super.key, required this.client});
+
+  final ClientProfile client;
+
+  @override
+  State<DeleteClientDialog> createState() => _DeleteClientDialogState();
+}
+
+class _DeleteClientDialogState extends State<DeleteClientDialog> {
+  final _name = TextEditingController();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  bool get _matches =>
+      _name.text.trim().toLowerCase() ==
+      widget.client.displayName.trim().toLowerCase();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: Text('¿Borrar a ${widget.client.displayName}?'),
+      content: SizedBox(
+        width: 420,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'Se borran para siempre su cuenta, sus planes, registros, '
+              'entrenos, controles, feedback y fotos de progreso. Úsalo cuando '
+              'el cliente pida que se borren sus datos. No se puede deshacer.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _name,
+              autofocus: true,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText:
+                    'Escribe «${widget.client.displayName}» para confirmar',
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Cancelar'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: theme.colorScheme.error,
+            foregroundColor: theme.colorScheme.onError,
+          ),
+          onPressed: _matches ? () => Navigator.pop(context, true) : null,
+          child: const Text('Borrar definitivamente'),
+        ),
       ],
     );
   }

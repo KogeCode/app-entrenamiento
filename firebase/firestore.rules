@@ -26,6 +26,18 @@ service cloud.firestore {
         && clientData(clientId).status != 'archived';
     }
 
+    // Mantener sincronizada con currentConsentVersion en packages/core y Storage.
+    function currentConsentVersion() {
+      return 1;
+    }
+
+    // Cliente activo que ya ha dado su consentimiento explícito: sin él no
+    // se guardan datos de salud (registros, entrenos ni controles).
+    function isConsentingClient(clientId) {
+      return isClientSelf(clientId)
+        && clientData(clientId).get('consentVersion', 0) == currentConsentVersion();
+    }
+
     // Entrenador propietario de la ficha.
     function isCoachOf(clientId) {
       return isCoach()
@@ -83,6 +95,13 @@ service cloud.firestore {
         && optString('notes', 5000)
         && pointerOk(clientId, 'activeRoutineVersionId', 'routineVersions', 'routinePublishedAt')
         && pointerOk(clientId, 'activeDietVersionId', 'dietVersions', 'dietPublishedAt');
+      // El cliente solo registra su consentimiento, con la hora del servidor
+      // y la versión vigente del texto.
+      allow update: if isClientSelf(clientId)
+        && changedOnly(['consentVersion', 'consentAt'])
+        && data().consentVersion is int
+        && data().consentVersion == currentConsentVersion()
+        && stampedNow('consentAt');
       allow create, delete: if false;
 
       // Si cambia la versión vigente, la nueva debe quedar publicada en este
@@ -142,7 +161,7 @@ service cloud.firestore {
       // Peso, pasos, cardio y vacaciones: un documento por fecha local.
       match /dailyLogs/{date} {
         allow read: if isClientSelf(clientId) || isCoachOf(clientId);
-        allow create, update: if isClientSelf(clientId)
+        allow create, update: if isConsentingClient(clientId)
           && isDateId(date)
           && onlyKeys(['weightKg', 'steps', 'cardioMinutes', 'vacation', 'updatedAt'])
           && optNumber('weightKg', 25, 350)
@@ -157,14 +176,14 @@ service cloud.firestore {
       // solo cambian la hora de fin y la de actualización.
       match /sessions/{sessionLogId} {
         allow read: if isClientSelf(clientId) || isCoachOf(clientId);
-        allow create: if isClientSelf(clientId)
+        allow create: if isConsentingClient(clientId)
           && onlyKeys(['routineVersionId', 'sessionId', 'date', 'startedAt', 'updatedAt'])
           && data().routineVersionId is string
           && data().sessionId is string
           && data().date is string && isDateId(data().date)
           && stampedNow('startedAt')
           && stampedNow('updatedAt');
-        allow update: if isClientSelf(clientId)
+        allow update: if isConsentingClient(clientId)
           && changedOnly(['completedAt', 'updatedAt'])
           && (!('completedAt' in data()) || stampedNow('completedAt'))
           && stampedNow('updatedAt');
@@ -175,7 +194,7 @@ service cloud.firestore {
       // reintento sin conexión sobrescriba la misma serie, y la sesión existe.
       match /setLogs/{setLogId} {
         allow read: if isClientSelf(clientId) || isCoachOf(clientId);
-        allow create, update: if isClientSelf(clientId)
+        allow create, update: if isConsentingClient(clientId)
           && onlyKeys(['sessionLogId', 'exerciseSlotId', 'exerciseKey', 'date', 'setType', 'setIndex',
                        'side', 'loadUnit', 'reps', 'loadKg', 'rir', 'updatedAt'])
           && data().sessionLogId is string
@@ -200,7 +219,7 @@ service cloud.firestore {
       match /checkIns/{weekStart} {
         allow read: if isClientSelf(clientId) || isCoachOf(clientId);
 
-        allow create: if isClientSelf(clientId)
+        allow create: if isConsentingClient(clientId)
           && isDateId(weekStart)
           && checkInFieldsOk()
           && data().status == 'submitted'
@@ -208,7 +227,7 @@ service cloud.firestore {
 
         // El cliente corrige hasta que se revise; el entrenador solo marca
         // como revisado.
-        allow update: if (isClientSelf(clientId)
+        allow update: if (isConsentingClient(clientId)
             && resource.data.status == 'submitted'
             && data().status == 'submitted'
             && checkInFieldsOk()
