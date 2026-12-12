@@ -98,40 +98,45 @@ class WorkoutPage extends ConsumerWidget {
                   'No se encuentra la pauta de esta sesión. Comprueba la '
                   'conexión y vuelve a intentarlo.',
             )
-          : ListView(
+          // Columna completa y no ListView: una fila de serie que se está
+          // anotando no se destruye (ni pierde lo escrito) al desplazarse.
+          : SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
-              children: [
-                Text(
-                  [
-                    longDate(
-                      session.date.weekday,
-                      session.date.day,
-                      session.date.month,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    [
+                      longDate(
+                        session.date.weekday,
+                        session.date.day,
+                        session.date.month,
+                      ),
+                      if (blockWeek != null) 'Semana $blockWeek del bloque',
+                    ].join(' · '),
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
-                    if (blockWeek != null) 'Semana $blockWeek del bloque',
-                  ].join(' · '),
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
                   ),
-                ),
-                if (pending > 0) ...[
-                  const SizedBox(height: 10),
-                  _PendingBanner(count: pending),
+                  if (pending > 0) ...[
+                    const SizedBox(height: 10),
+                    _PendingBanner(count: pending),
+                  ],
+                  for (final exercise in plan.exercises) ...[
+                    const SizedBox(height: 14),
+                    _ExerciseLog(
+                      clientId: clientId,
+                      session: session,
+                      exercise: exercise,
+                      blockWeek: blockWeek,
+                      logged: [
+                        for (final s in logged)
+                          if (s.log.exerciseSlotId == exercise.id) s,
+                      ],
+                    ),
+                  ],
                 ],
-                for (final exercise in plan.exercises) ...[
-                  const SizedBox(height: 14),
-                  _ExerciseLog(
-                    clientId: clientId,
-                    session: session,
-                    exercise: exercise,
-                    blockWeek: blockWeek,
-                    logged: [
-                      for (final s in logged)
-                        if (s.log.exerciseSlotId == exercise.id) s,
-                    ],
-                  ),
-                ],
-              ],
+              ),
             ),
       bottomNavigationBar: plan == null
           ? null

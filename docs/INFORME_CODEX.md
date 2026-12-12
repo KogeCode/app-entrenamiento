@@ -68,7 +68,8 @@ Actualizado el 11 de diciembre de 2026.
   Al desplazarse con un campo activo, en web se perdía el texto, y el
   formulario del día de Progreso perdía lo escrito al salir de la pantalla.
   Ahora son columnas desplazables. La pantalla de registro de series de la
-  semana 3 sigue con `ListView`: conviene comprobarlo en dispositivo.
+  semana 3 tenía el mismo fallo (una serie a medio anotar perdía lo escrito
+  al desplazarse) y también se ha corregido, con su prueba.
 - **Pendiente**: notificaciones (opcional, aplazadas) y, en la semana 6, el
   consentimiento que mencione las fotos y el borrado de los datos de
   Firestore al borrar la cuenta.

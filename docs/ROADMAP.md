@@ -72,7 +72,7 @@ debajo cualquier decisión tomada.
   nuevo. Lo pendiente se guarda en la carpeta privada de la app y se descarta
   a los 14 días (por ejemplo, si el entrenador revisó el control antes de la
   subida). En web, donde la app no se publica, la cola va en memoria.
-- **Formularios largos**: el control y Progreso usan una columna desplazable
+- **Formularios largos**: el control, Progreso y el registro de series usan una columna desplazable
   y no `ListView`. La lista perezosa destruía los campos fuera de pantalla y,
   en web, el campo activo perdía el texto al desplazarse.
 - **Datos reales**: nunca en el repositorio ni en pruebas. Solo en el proyecto `prod`, tras el consentimiento.
