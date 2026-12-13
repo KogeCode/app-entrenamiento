@@ -69,7 +69,9 @@ debajo cualquier decisión tomada.
 - **Identificadores de app**: `com.kogecode.entrenamiento.cliente` (Android e iOS). Cambiarlos antes de la primera subida si se publica con la marca del entrenador.
 - **Correo de activación**: se usa el correo de restablecimiento de contraseña de Firebase Auth (sin servidor de correo propio). Si se quiere un correo con marca, añadir la extensión «Trigger Email» y generar el enlace en `inviteClient`.
 - **Panel web**: se compila con `--no-web-resources-cdn` para no depender del CDN de CanvasKit.
-  Se publica en Firebase Hosting junto con las páginas públicas `/privacidad` y `/borrar-cuenta`.
+  El panel comparte con la app del cliente el tema de cuaderno, con formularios
+  más compactos y controles adaptados a escritorio y móvil. Se publica en
+  Firebase Hosting junto con las páginas públicas `/privacidad` y `/borrar-cuenta`.
 - **iOS solo para iPhone** (`TARGETED_DEVICE_FAMILY = 1`): evita capturas y revisión de iPad; en iPad se instala en modo iPhone.
 - **Fotos de progreso (semana 4)**: el control se guarda primero en
   Firestore y las fotos se suben después, porque las reglas de Storage exigen

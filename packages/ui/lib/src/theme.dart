@@ -1,16 +1,23 @@
 import 'package:material_ui/material_ui.dart';
 
-const brandGreen = Color(0xFF1D6B52);
+import 'client_theme.dart';
 
+/// Tema del panel, con la misma identidad visual que la app del cliente.
 ThemeData buildTheme() {
-  final scheme = ColorScheme.fromSeed(seedColor: brandGreen);
-  return ThemeData(
-    colorScheme: scheme,
-    useMaterial3: true,
-    cardTheme: const CardThemeData(margin: EdgeInsets.zero),
-    inputDecorationTheme: const InputDecorationTheme(
-      border: OutlineInputBorder(),
+  final theme = buildClientTheme();
+  final scheme = theme.colorScheme;
+  return theme.copyWith(
+    appBarTheme: theme.appBarTheme.copyWith(
+      titleTextStyle: journalDisplay(28).copyWith(color: scheme.onSurface),
     ),
+    tabBarTheme: TabBarThemeData(
+      labelColor: scheme.onSurface,
+      unselectedLabelColor: scheme.onSurfaceVariant,
+      labelStyle: theme.textTheme.titleSmall,
+      indicatorColor: scheme.primary,
+      dividerColor: scheme.outlineVariant,
+    ),
+    inputDecorationTheme: theme.inputDecorationTheme.copyWith(isDense: true),
   );
 }
 
