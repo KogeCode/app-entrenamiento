@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:entrenamiento_core/entrenamiento_core.dart' show appName;
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -43,7 +44,7 @@ class ClienteApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Entrenamiento',
+      title: appName,
       locale: const Locale('es'),
       supportedLocales: const [Locale('es')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

@@ -24,7 +24,8 @@ class ConsentSection {
 const consentSections = <ConsentSection>[
   ConsentSection(
     'Qué datos se guardan',
-    'Los que anotas en la app: peso, pasos, cardio y vacaciones; las series '
+    'Tu nombre y tu correo, para tu cuenta. Y los que anotas en la app: '
+        'peso, pasos, cardio y vacaciones; las series '
         'de tus entrenos; tus controles semanales (agujetas, motivación, '
         'rendimiento, fatiga, estrés, hambre, sueño, satisfacción y '
         'comentarios) y, si decides enviarlas, tus fotos de progreso. Varios '

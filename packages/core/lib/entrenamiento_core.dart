@@ -2,6 +2,7 @@
 library;
 
 export 'src/account.dart';
+export 'src/app_info.dart';
 export 'src/check_in.dart';
 export 'src/consent.dart';
 export 'src/csv_export.dart';

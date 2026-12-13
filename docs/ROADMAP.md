@@ -57,17 +57,20 @@ debajo cualquier decisión tomada.
 
 ## Semana 6 · Publicación
 
-- [ ] Iconos, nombre comercial, capturas, fichas de privacidad (datos de salud), acceso de revisión para Apple y Google
+- [x] Icono y pantalla de inicio provisionales, nombre en un solo sitio, firma de Android, capturas con datos ficticios y borrador de fichas y privacidad de las tiendas (ver [PUBLICACION](PUBLICACION.md))
+- [ ] Decidir nombre comercial, icono definitivo e identificadores; crear la cuenta de revisión en `prod` y rellenar las fichas en las consolas
 - [x] Borrado de la cuenta desde la app (con contraseña) y del cliente dado de baja desde el panel, con todos sus datos y fotos (ver [PRIVACIDAD](PRIVACIDAD.md))
 - [x] Consentimiento explícito que mencione los datos de salud y las fotos de progreso, exigido también por las reglas
 - [ ] Revisión legal del texto del consentimiento, responsable del tratamiento y documento de tratamiento de datos antes del piloto real
-- [ ] Página web para solicitar el borrado (requisito de Google Play)
+- [x] Página web para borrar la cuenta sin la app (`/borrar-cuenta`) y política de privacidad (`/privacidad`), generadas del texto del consentimiento
 
 ## Decisiones
 
 - **Identificadores de app**: `com.kogecode.entrenamiento.cliente` (Android e iOS). Cambiarlos antes de la primera subida si se publica con la marca del entrenador.
 - **Correo de activación**: se usa el correo de restablecimiento de contraseña de Firebase Auth (sin servidor de correo propio). Si se quiere un correo con marca, añadir la extensión «Trigger Email» y generar el enlace en `inviteClient`.
 - **Panel web**: se compila con `--no-web-resources-cdn` para no depender del CDN de CanvasKit.
+  Se publica en Firebase Hosting junto con las páginas públicas `/privacidad` y `/borrar-cuenta`.
+- **iOS solo para iPhone** (`TARGETED_DEVICE_FAMILY = 1`): evita capturas y revisión de iPad; en iPad se instala en modo iPhone.
 - **Fotos de progreso (semana 4)**: el control se guarda primero en
   Firestore y las fotos se suben después, porque las reglas de Storage exigen
   que el control ya esté en el servidor. Cada sustitución usa un `photoId`

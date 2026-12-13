@@ -48,6 +48,7 @@ Play pide además un enlace web para solicitarlo (ver pendientes).
 - **Copia de los datos**: el texto dice que el cliente puede pedirla al
   entrenador, que la obtiene con la exportación CSV del panel. Las fotos no
   se exportan: decidir si hace falta.
-- **Google Play**: publicar una página web para solicitar el borrado sin
-  instalar la app (requisito de la ficha de la tienda).
-- Fichas de privacidad de App Store y Google Play (datos de salud y fotos).
+- **Páginas públicas**: `/privacidad` y `/borrar-cuenta` ya existen (ver
+  [PUBLICACION](PUBLICACION.md)); falta desplegarlas en `prod`.
+- Fichas de privacidad de App Store y Google Play: borrador de respuestas en
+  [PUBLICACION](PUBLICACION.md).
