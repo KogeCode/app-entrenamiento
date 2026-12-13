@@ -18,11 +18,11 @@ jobs:
           cache: true
       - run: flutter pub get
       - name: Formato
-        run: dart format --output=none --set-exit-if-changed packages apps/cliente/lib apps/cliente/test apps/panel/lib apps/panel/test
+        run: dart format --output=none --set-exit-if-changed packages apps/cliente/lib apps/cliente/test apps/panel/lib apps/panel/test apps/demo/lib apps/demo/test apps/demo/tool
       - name: Análisis
         run: |
           set -e
-          for d in packages/core packages/datos packages/ui apps/cliente apps/panel; do
+          for d in packages/core packages/datos packages/ui apps/cliente apps/panel apps/demo; do
             (cd "$d" && flutter analyze --fatal-infos)
           done
       - name: Tests de dominio
@@ -31,6 +31,8 @@ jobs:
         run: cd apps/cliente && flutter test
       - name: Tests de widgets del panel
         run: cd apps/panel && flutter test
+      - name: Tests de la demo
+        run: cd apps/demo && flutter test
       - name: Compilar panel web
         run: cd apps/panel && flutter build web --no-web-resources-cdn --dart-define=USE_EMULATOR=true
 

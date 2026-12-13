@@ -8,5 +8,6 @@ workspace:
   - packages/ui
   - apps/cliente
   - apps/panel
+  - apps/demo
 dev_dependencies:
   lints: ^6.0.0

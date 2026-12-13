@@ -30,14 +30,23 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         ),
       );
     }
+    final narrow = MediaQuery.sizeOf(context).width < 600;
+    void signOut() => ref.read(authRepositoryProvider).signOut();
     return Scaffold(
       appBar: AppBar(
         title: const Text('Clientes'),
         actions: [
-          TextButton(
-            onPressed: () => ref.read(authRepositoryProvider).signOut(),
-            child: Text('Cerrar sesión (${session.email})'),
-          ),
+          if (narrow)
+            IconButton(
+              tooltip: 'Cerrar sesión (${session.email})',
+              onPressed: signOut,
+              icon: const Icon(Icons.logout),
+            )
+          else
+            TextButton(
+              onPressed: signOut,
+              child: Text('Cerrar sesión (${session.email})'),
+            ),
           const SizedBox(width: 8),
         ],
       ),
@@ -63,14 +72,22 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
               )
               .toList();
           return Padding(
-            padding: const EdgeInsets.fromLTRB(24, 16, 24, 88),
+            padding: EdgeInsets.fromLTRB(
+              narrow ? 12 : 24,
+              16,
+              narrow ? 12 : 24,
+              88,
+            ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     SizedBox(
-                      width: 320,
+                      width: narrow ? double.infinity : 320,
                       child: TextField(
                         decoration: const InputDecoration(
                           prefixIcon: Icon(Icons.search),
@@ -80,7 +97,6 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                         onChanged: (v) => setState(() => _query = v),
                       ),
                     ),
-                    const SizedBox(width: 16),
                     FilterChip(
                       label: const Text('Mostrar bajas'),
                       selected: _showArchived,
@@ -139,6 +155,38 @@ class _ClientRow extends ConsumerWidget {
         .where((c) => c.status == CheckInStatus.submitted)
         .length;
     final lastPlan = client.lastPlanPublishedAt;
+    final planText = lastPlan == null
+        ? 'Sin pauta'
+        : 'Pauta: ${shortDate(lastPlan.toLocal())}';
+    final missed =
+        client.status == ClientStatus.active && state == CheckInState.missed;
+    if (MediaQuery.sizeOf(context).width < 600) {
+      // En el móvil, los avisos van debajo del nombre.
+      return ListTile(
+        onTap: () => context.go('/clientes/${client.id}'),
+        title: Text(client.displayName),
+        subtitle: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(client.email),
+            const SizedBox(height: 6),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                StatusChip(status: client.status),
+                if (pendingReview > 0)
+                  Chip(label: Text('$pendingReview por revisar')),
+                if (missed) const Chip(label: Text('Control no enviado')),
+                Text(planText),
+              ],
+            ),
+          ],
+        ),
+        trailing: _ClientMenu(client: client),
+      );
+    }
     return ListTile(
       onTap: () => context.go('/clientes/${client.id}'),
       title: Text(client.displayName),
@@ -151,21 +199,12 @@ class _ClientRow extends ConsumerWidget {
               padding: const EdgeInsets.only(right: 12),
               child: Chip(label: Text('$pendingReview por revisar')),
             ),
-          if (client.status == ClientStatus.active &&
-              state == CheckInState.missed)
+          if (missed)
             const Padding(
               padding: EdgeInsets.only(right: 12),
               child: Chip(label: Text('Control no enviado')),
             ),
-          SizedBox(
-            width: 150,
-            child: Text(
-              lastPlan == null
-                  ? 'Sin pauta'
-                  : 'Pauta: ${shortDate(lastPlan.toLocal())}',
-              textAlign: TextAlign.end,
-            ),
-          ),
+          SizedBox(width: 150, child: Text(planText, textAlign: TextAlign.end)),
           const SizedBox(width: 12),
           StatusChip(status: client.status),
           _ClientMenu(client: client),

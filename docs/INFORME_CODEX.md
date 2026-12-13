@@ -120,3 +120,13 @@ Actualizado el 11 de diciembre de 2026.
 - No hay SDK de Android ni Xcode aquí: las compilaciones de publicación están
   sin probar.
 
+## Traspaso de Claude: demostración web (`claude/demo`)
+
+- `apps/demo`: la app del cliente y el panel en una sola web, sobre una
+  Firestore en memoria con los datos ficticios de `/seed` (fechas movidas a
+  la semana actual y fotos de progreso dibujadas por código). No usa
+  Firebase: todo se pierde al recargar. Ver `apps/demo/README.md`.
+- `third_party/fake_cloud_firestore` es una copia con un parche de una
+  clase: el paquete original no arranca en compilaciones release.
+- La lista de clientes del panel se adapta ahora a pantallas de móvil.
+
