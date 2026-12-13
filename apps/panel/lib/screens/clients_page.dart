@@ -50,14 +50,6 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
           const SizedBox(width: 8),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => showDialog<void>(
-          context: context,
-          builder: (_) => const InviteDialog(),
-        ),
-        icon: const Icon(Icons.person_add),
-        label: const Text('Invitar cliente'),
-      ),
       body: AsyncView(
         value: ref.watch(coachClientsProvider(session.uid)),
         builder: (clients) {
@@ -71,60 +63,73 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
                     c.email.toLowerCase().contains(q),
               )
               .toList();
-          return Padding(
-            padding: EdgeInsets.fromLTRB(
-              narrow ? 12 : 24,
-              16,
-              narrow ? 12 : 24,
-              88,
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
+          return Align(
+            alignment: Alignment.topCenter,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 1120),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  narrow ? 16 : 24,
+                  12,
+                  narrow ? 16 : 24,
+                  24,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SizedBox(
-                      width: narrow ? double.infinity : 320,
-                      child: TextField(
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(Icons.search),
-                          hintText: 'Buscar por nombre o correo',
-                          isDense: true,
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 10,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: narrow ? double.infinity : 320,
+                          child: TextField(
+                            decoration: const InputDecoration(
+                              prefixIcon: Icon(Icons.search),
+                              hintText: 'Buscar por nombre o correo',
+                            ),
+                            onChanged: (v) => setState(() => _query = v),
+                          ),
                         ),
-                        onChanged: (v) => setState(() => _query = v),
-                      ),
+                        FilterChip(
+                          label: const Text('Mostrar bajas'),
+                          selected: _showArchived,
+                          onSelected: (v) => setState(() => _showArchived = v),
+                        ),
+                        FilledButton.icon(
+                          onPressed: () => showDialog<void>(
+                            context: context,
+                            builder: (_) => const InviteDialog(),
+                          ),
+                          icon: const Icon(Icons.person_add_outlined),
+                          label: const Text('Invitar cliente'),
+                        ),
+                      ],
                     ),
-                    FilterChip(
-                      label: const Text('Mostrar bajas'),
-                      selected: _showArchived,
-                      onSelected: (v) => setState(() => _showArchived = v),
+                    const SizedBox(height: 18),
+                    Expanded(
+                      child: visible.isEmpty
+                          ? Center(
+                              child: Text(
+                                clients.isEmpty
+                                    ? 'Aún no tienes clientes. Invita al primero.'
+                                    : 'Ningún cliente coincide con la búsqueda.',
+                              ),
+                            )
+                          : ListView.separated(
+                              itemCount: visible.length,
+                              separatorBuilder: (_, _) =>
+                                  const SizedBox(height: 8),
+                              itemBuilder: (_, i) => Card(
+                                clipBehavior: Clip.antiAlias,
+                                child: _ClientRow(client: visible[i]),
+                              ),
+                            ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                Expanded(
-                  child: visible.isEmpty
-                      ? Center(
-                          child: Text(
-                            clients.isEmpty
-                                ? 'Aún no tienes clientes. Invita al primero.'
-                                : 'Ningún cliente coincide con la búsqueda.',
-                          ),
-                        )
-                      : Card(
-                          child: ListView.separated(
-                            itemCount: visible.length,
-                            separatorBuilder: (_, _) =>
-                                const Divider(height: 1),
-                            itemBuilder: (_, i) =>
-                                _ClientRow(client: visible[i]),
-                          ),
-                        ),
-                ),
-              ],
+              ),
             ),
           );
         },
@@ -140,6 +145,7 @@ class _ClientRow extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final nameStyle = Theme.of(context).textTheme.titleMedium;
     final today = ref.watch(todayProvider);
     final checkIns = ref.watch(checkInsProvider(client.id)).value ?? const [];
     final lastWeek = today.weekStart.addDays(-7);
@@ -164,7 +170,7 @@ class _ClientRow extends ConsumerWidget {
       // En el móvil, los avisos van debajo del nombre.
       return ListTile(
         onTap: () => context.go('/clientes/${client.id}'),
-        title: Text(client.displayName),
+        title: Text(client.displayName, style: nameStyle),
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -189,7 +195,7 @@ class _ClientRow extends ConsumerWidget {
     }
     return ListTile(
       onTap: () => context.go('/clientes/${client.id}'),
-      title: Text(client.displayName),
+      title: Text(client.displayName, style: nameStyle),
       subtitle: Text(client.email),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
