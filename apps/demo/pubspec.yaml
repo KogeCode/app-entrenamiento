@@ -1,0 +1,47 @@
+name: entrenamiento_demo
+description: "Demostración en el navegador de la app y el panel, con datos ficticios en memoria y sin Firebase."
+publish_to: 'none'
+version: 0.1.0
+
+resolution: workspace
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  entrenamiento_cliente:
+    path: ../cliente
+  entrenamiento_panel:
+    path: ../panel
+  entrenamiento_core:
+    path: ../../packages/core
+  entrenamiento_datos:
+    path: ../../packages/datos
+  entrenamiento_ui:
+    path: ../../packages/ui
+  cloud_firestore: ^7.2.0
+  cloud_functions: ^7.1.0
+  # Copia con un parche para que funcione en release (ver third_party).
+  fake_cloud_firestore:
+    path: third_party/fake_cloud_firestore
+  firebase_auth: ^7.1.0
+  firebase_auth_mocks: ^0.16.0
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^3.5.0
+  image: ^4.13.1
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  # Copia de las imágenes de apps/cliente (las pantallas las cargan sin
+  # prefijo de paquete). tool/generar_datos.dart las mantiene al día.
+  assets:
+    - assets/duve-martinez.png
+    - assets/gimnasio.webp
