@@ -8,6 +8,7 @@ class DailyLog {
     required this.date,
     this.weightKg,
     this.steps,
+    this.syncedSteps = false,
     this.cardioMinutes,
     this.vacation = false,
   });
@@ -16,6 +17,7 @@ class DailyLog {
     date: LocalDate.parse(id),
     weightKg: readDouble(json['weightKg']),
     steps: readInt(json['steps']),
+    syncedSteps: json['syncedSteps'] == true,
     cardioMinutes: readInt(json['cardioMinutes']),
     vacation: json['vacation'] as bool? ?? false,
   );
@@ -23,6 +25,27 @@ class DailyLog {
   final LocalDate date;
   final double? weightKg;
   final int? steps;
+  final bool syncedSteps;
+
+  /// Un total agregado sustituye al anterior. Los registros sin marca se
+  /// consideran manuales, también los de versiones antiguas de la app.
+  DailyLog? importSteps(int total) {
+    if (vacation ||
+        total < 0 ||
+        total > 200000 ||
+        steps == total ||
+        (steps != null && !syncedSteps)) {
+      return null;
+    }
+    return DailyLog(
+      date: date,
+      weightKg: weightKg,
+      steps: total,
+      syncedSteps: true,
+      cardioMinutes: cardioMinutes,
+    );
+  }
+
   final int? cardioMinutes;
 
   /// Día de vacaciones: no cuenta en la media aunque tenga peso.
@@ -41,6 +64,7 @@ class DailyLog {
   Map<String, Object?> toJson() => compact({
     'weightKg': weightKg,
     'steps': steps,
+    if (syncedSteps) 'syncedSteps': true,
     'cardioMinutes': cardioMinutes,
     'vacation': vacation,
   });
@@ -55,6 +79,7 @@ class DailyLog {
     date: date,
     weightKg: clearWeight ? null : (weightKg ?? this.weightKg),
     steps: steps ?? this.steps,
+    syncedSteps: steps == null && syncedSteps,
     cardioMinutes: cardioMinutes ?? this.cardioMinutes,
     vacation: vacation ?? this.vacation,
   );
@@ -140,3 +165,14 @@ class WeekSummary {
     return isVacation ? 'Vacaciones' : 'Sin datos';
   }
 }
+
+/// Días que alcanzan la pauta dentro de la semana indicada.
+int stepGoalDays(LocalDate day, Iterable<DailyLog> logs, int goal) => logs
+    .where(
+      (log) =>
+          log.date.weekStart == day.weekStart &&
+          !log.vacation &&
+          log.steps != null &&
+          log.steps! >= goal,
+    )
+    .length;

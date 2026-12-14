@@ -1,6 +1,32 @@
 # Traspaso de Codex a Claude
 
-Actualizado el 11 de diciembre de 2026.
+Actualizado el 14 de diciembre de 2026.
+
+## Pasos y demo · `codex/pasos-salud`
+
+El usuario pidió sincronizar pasos en iOS y Android y actualizar la demostración
+con datos ficticios. Por ahora quiere enseñar el producto al entrenador. La rama
+parte de `main` tras los PR #5 y #6 de Claude e incluye el diseño unificado del
+panel de `codex/demo-panel`.
+
+- En Hoy, el cliente puede conectar Salud de Apple o Health Connect, actualizar
+  o desconectar. Se leen siete días por fecha local al iniciar o reanudar la app.
+  Se pide permiso de lectura de pasos tras explicar qué se comparte.
+- La transacción actualiza solo los totales automáticos y respeta las
+  correcciones manuales y vacaciones. La marca `syncedSteps` se documenta en
+  [DATA_MODEL.md](DATA_MODEL.md). El panel muestra el porcentaje de días con
+  registro que alcanzan el objetivo vigente.
+- En la demo web el origen se sustituye por datos inventados en memoria. Se
+  comprobó que tres paseos llevan de 7.842 a 9.342 pasos, que el objetivo de
+  9.000 aparece cumplido y que el panel de Cliente Demo Uno recibe la cifra.
+  La demo de Firebase Hosting solo contiene archivos estáticos.
+- Pasaron 57 pruebas de dominio, 28 del cliente, 16 del panel, 6 de demo y 39
+  de Firebase, el formato y el análisis de los seis proyectos. Se generaron
+  el APK de depuración, la app para el simulador iOS y la demo web de lanzamiento.
+- Antes del piloto, validar permisos y pasos sintéticos en equipos físicos.
+  Se requiere Android 8 para instalar y Android 9 o superior con Health Connect
+  para importar. Revisar la firma HealthKit, las declaraciones de las tiendas y
+  las reglas de Firestore antes de desplegar. Producción permanece sin cambios.
 
 ## Trabajo entregado
 

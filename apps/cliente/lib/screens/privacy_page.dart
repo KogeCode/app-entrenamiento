@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/photo_queue.dart';
+import '../services/step_sync.dart';
 import 'consent_page.dart';
 
 Future<void> openPrivacy(BuildContext context, {required String clientId}) =>
@@ -52,6 +53,14 @@ class PrivacyPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 18),
                 const ConsentText(),
+                Text(
+                  'Sincronización opcional de pasos',
+                  style: theme.textTheme.titleSmall,
+                ),
+                const Text(
+                  'Si la activas en Hoy, se leen los últimos siete días y tu entrenador ve los totales diarios. Puedes desconectar en Hoy o retirar el permiso en Salud de Apple o Health Connect. Los totales ya guardados se pueden corregir en Progreso.',
+                ),
+
                 const SizedBox(height: 8),
                 SectionCard(
                   title: 'Borrar tu cuenta',
@@ -118,6 +127,7 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
     final navigator = Navigator.of(context);
     final messenger = ScaffoldMessenger.of(context);
     final queue = ref.read(photoQueueProvider);
+    final steps = ref.read(stepSourceProvider);
     final clientId = widget.clientId;
     try {
       await ref.read(authRepositoryProvider).deleteMyAccount(_password.text);
@@ -129,6 +139,11 @@ class _DeleteAccountPageState extends ConsumerState<DeleteAccountPage> {
         });
       }
       return;
+    }
+    try {
+      await steps?.setEnabled(clientId, false);
+    } catch (_) {
+      // La preferencia local por UID no da acceso a otra cuenta.
     }
     // Fotos que quedaran en el móvil sin subir.
     await queue.clearForClient(clientId);

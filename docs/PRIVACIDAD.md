@@ -25,6 +25,19 @@ código y lo que falta decidir antes del piloto con clientes reales.
 - **Panel**: la pestaña de seguimiento muestra si el cliente ha aceptado y
   cuándo.
 
+## Permiso opcional para pasos
+
+Se pide por separado al pulsar Conectar en Hoy. Se explica la lectura de
+siete días y la comunicación de totales diarios al entrenador. La selección
+de cuenta se guarda en el dispositivo. Solo se solicita leer pasos. No se
+envían muestras, ubicaciones ni identificadores de dispositivos. Sin datos
+o permiso se conserva el historial y el registro manual sigue disponible.
+
+Desconectar detiene las próximas consultas. La autorización del sistema se
+puede retirar desde Salud o Health Connect. Borrar la cuenta elimina los
+registros de la ficha y desvincula la cuenta en el móvil desde el que se borra.
+Los datos originales de Salud y Health Connect permanecen en su origen.
+
 ## Borrado de cuenta y datos
 
 | Vía | Quién | Qué borra |

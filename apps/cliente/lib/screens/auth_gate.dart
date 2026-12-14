@@ -65,7 +65,10 @@ class _ActivatedClientState extends ConsumerState<_ActivatedClient> {
     }
     return ConsentGate(
       clientId: widget.clientId,
-      child: HomeShell(clientId: widget.clientId),
+      child: HomeShell(
+        key: ValueKey(widget.clientId),
+        clientId: widget.clientId,
+      ),
     );
   }
 }

@@ -1,4 +1,5 @@
 import 'package:entrenamiento_cliente/main.dart';
+import 'package:entrenamiento_cliente/services/step_sync.dart';
 import 'package:entrenamiento_cliente/services/photo_queue.dart';
 import 'package:entrenamiento_core/entrenamiento_core.dart' show appName;
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
@@ -30,6 +31,10 @@ class DemoApp extends StatefulWidget {
 }
 
 class _DemoAppState extends State<DemoApp> {
+  late final _pasos = DemoSteps(
+    widget.backend.clienteActivo.uid,
+    widget.backend.hoy,
+  );
   late var _vista = widget.vista;
   late final _cola = PhotoQueue(MemoryQueueFiles(), widget.backend.photoStore);
 
@@ -56,6 +61,7 @@ class _DemoAppState extends State<DemoApp> {
         overrides: [
           ..._comunes(widget.backend.authCliente),
           photoQueueProvider.overrideWithValue(_cola),
+          stepSourceProvider.overrideWithValue(_pasos),
         ],
         child: const ClienteApp(),
       ),
@@ -235,6 +241,7 @@ class InicioDemo extends StatelessWidget {
   }
 
   static const _pasos = [
+    'En Hoy, pulsa Simular paseo para sumar 500 pasos ficticios y ver cómo cambia el seguimiento en el panel.',
     'En la app, abre Entreno y pulsa Empezar: anota unas series como en el '
         'gimnasio.',
     'En el panel, abre a Cliente Demo Uno, pestaña Seguimiento: verás esas '

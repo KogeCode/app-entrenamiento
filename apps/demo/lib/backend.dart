@@ -2,11 +2,13 @@
 // ficticias y sustitutos de las Cloud Functions. Nada sale del navegador y
 // todo se pierde al recargar la página.
 import 'dart:async';
+import 'dart:math';
 import 'dart:typed_data';
 
 import 'package:cloud_firestore/cloud_firestore.dart' show FieldValue;
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:entrenamiento_core/entrenamiento_core.dart';
+import 'package:entrenamiento_cliente/services/step_sync.dart';
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
 import 'package:fake_cloud_firestore/fake_cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -230,4 +232,29 @@ class DemoPhotoStore extends PhotoStore {
 
   void borrarCliente(String uid) =>
       _fotos.removeWhere((path, _) => path.startsWith('clients/$uid/'));
+}
+
+/// Reemplazo en memoria. Nunca usa el canal nativo ni pide permisos.
+class DemoSteps implements SimulatedSteps {
+  DemoSteps(this._account, this.today);
+  String? _account;
+  final LocalDate today;
+  int _steps = 7842;
+
+  @override
+  String get name => 'Pasos ficticios';
+  @override
+  Future<bool> enabled(String uid) async => uid == _account;
+  @override
+  Future<void> setEnabled(String uid, bool enabled) async {
+    if (enabled || uid == _account) _account = enabled ? uid : null;
+  }
+
+  @override
+  Future<bool> authorize() async => true;
+  @override
+  void walk() => _steps = min(200000, _steps + 500);
+  @override
+  Future<int?> read(LocalDate day) async =>
+      day == today ? _steps : 8250 + day.weekday * 275;
 }

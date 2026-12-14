@@ -55,6 +55,14 @@ El formulario toma como referencia las columnas de tu hoja de revisiones y las l
 | **Satisfacción con el servicio** | Campo de texto breve para conservar el mismo tipo de respuesta que en la hoja. |
 | **Comentarios** | Texto libre para contar cómo ha ido la semana. |
 
+### Pasos diarios
+
+En Hoy, el cliente puede conectar Salud de Apple o Health Connect y comprobar
+cuántos pasos le faltan para su objetivo. Al entrar o volver a la app se
+actualizan los últimos siete días. El cliente puede desconectar o corregir
+un día en Progreso. El entrenador ve la media semanal y cuántos días con
+registro alcanzaron la pauta actual. La demo simula paseos de 500 pasos.
+
 ### Fotos de progreso
 
 Cada control admite hasta cuatro fotos opcionales, una por pose (frente, perfil, espalda y otra). El cliente puede tomarlas con la cámara o elegirlas de la galería. Puede añadirlas, sustituirlas o quitarlas hasta que el entrenador marque el control como revisado. El entrenador las ve en la ficha del cliente y puede compararlas con las de otra semana, lado a lado y por pose.

@@ -36,6 +36,9 @@ class TrackingTab extends ConsumerWidget {
       for (var i = 0; i < 12; i++)
         WeekSummary.compute(today.weekStart.addDays(-7 * i), logs),
     ];
+    final goal = routine?.dailyStepsTarget;
+    final recorded = weeks.first.daysWithSteps;
+    final reached = goal == null ? 0 : stepGoalDays(today, logs, goal);
     String label(LocalDate d) => '${d.day}/${d.month}';
 
     return ListView(
@@ -62,6 +65,16 @@ class TrackingTab extends ConsumerWidget {
                 '(versión $v${profile.needsConsent ? ', hay una más reciente' : ''}).',
           (final v?, null) => 'Consentimiento aceptado (versión $v).',
         }, style: Theme.of(context).textTheme.bodySmall),
+        if (goal != null && goal > 0 && recorded > 0) ...[
+          const SizedBox(height: 12),
+          Text(
+            'Esta semana · ${thousands(weeks.first.averageSteps!)} pasos/día',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          Text(
+            'Objetivo de ${thousands(goal)} pasos alcanzado en $reached de $recorded días con datos (${(100 * reached / recorded).round()} %)',
+          ),
+        ],
         const SizedBox(height: 12),
         Card(
           child: Padding(

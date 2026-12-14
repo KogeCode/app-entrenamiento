@@ -202,7 +202,24 @@ class _DailyLogFormState extends ConsumerState<DailyLogForm> {
   final _weight = TextEditingController();
   final _steps = TextEditingController();
   final _cardio = TextEditingController();
+  bool _stepsEdited = false;
   bool _vacation = false;
+
+  @override
+  void didUpdateWidget(DailyLogForm oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_stepsEdited) {
+      final text =
+          widget.logs
+              .where((l) => l.date == _date)
+              .firstOrNull
+              ?.steps
+              ?.toString() ??
+          '';
+      if (_steps.text != text) _steps.text = text;
+    }
+  }
+
   bool _saving = false;
   String? _error;
 
@@ -223,6 +240,7 @@ class _DailyLogFormState extends ConsumerState<DailyLogForm> {
   void _load() {
     final log = widget.logs.where((l) => l.date == _date).firstOrNull;
     _weight.text = log?.weightKg?.toStringAsFixed(1).replaceAll('.', ',') ?? '';
+    _stepsEdited = false;
     _steps.text = log?.steps?.toString() ?? '';
     _cardio.text = log?.cardioMinutes?.toString() ?? '';
     _vacation = log?.vacation ?? false;
@@ -253,6 +271,11 @@ class _DailyLogFormState extends ConsumerState<DailyLogForm> {
       return;
     }
     final steps = int.tryParse(_steps.text.trim());
+    if (_steps.text.trim().isNotEmpty &&
+        (steps == null || steps < 0 || steps > 200000)) {
+      setState(() => _error = 'Escribe entre 0 y 200.000 pasos');
+      return;
+    }
     final cardio = int.tryParse(_cardio.text.trim());
     setState(() {
       _saving = true;
@@ -272,12 +295,14 @@ class _DailyLogFormState extends ConsumerState<DailyLogForm> {
             cardioMinutes: cardio,
             vacation: _vacation,
           ),
+          editSteps: _stepsEdited,
         )
         .catchError((Object e) {
           messenger.showSnackBar(
             SnackBar(content: Text('No se ha podido guardar: $e')),
           );
         });
+    _stepsEdited = false;
     messenger.showSnackBar(const SnackBar(content: Text('Guardado')));
     setState(() => _saving = false);
   }
@@ -321,6 +346,7 @@ class _DailyLogFormState extends ConsumerState<DailyLogForm> {
               Expanded(
                 child: TextField(
                   controller: _steps,
+                  onChanged: (_) => _stepsEdited = true,
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(labelText: 'Pasos'),
                 ),
@@ -335,6 +361,10 @@ class _DailyLogFormState extends ConsumerState<DailyLogForm> {
               ),
             ],
           ),
+          if (widget.logs.any((l) => l.date == _date && l.syncedSteps))
+            const Text(
+              'Si corriges los pasos, se conservará tu cifra para este día.',
+            ),
           if (_error != null) ...[
             const SizedBox(height: 8),
             Text(

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'check_in_page.dart';
 import 'journal_art.dart';
+import 'steps_card.dart';
 import 'workout_page.dart';
 
 /// Resumen del día: sesión que toca, dieta del día, peso y control semanal.
@@ -130,6 +131,13 @@ class HoyPage extends ConsumerWidget {
           _TrainingWeek(today: today, routine: routine),
         ],
         const SizedBox(height: 22),
+        StepsCard(
+          clientId: clientId,
+          log: todayLog,
+          target: routine?.dailyStepsTarget,
+          onEdit: () => onNavigate(3),
+        ),
+        const SizedBox(height: 20),
         Text('Pauta y seguimiento', style: theme.textTheme.titleLarge),
         const SizedBox(height: 7),
         _JournalRow(
@@ -159,8 +167,8 @@ class HoyPage extends ConsumerWidget {
             else
               'Hoy: ${todayLog!.weightKg!.toStringAsFixed(1).replaceAll('.', ',')} kg',
             'Media de la semana: ${week.averageLabel}',
-            if (routine?.dailyStepsTarget != null)
-              'Pasos: ${week.averageSteps == null ? 'sin datos' : thousands(week.averageSteps!)} de ${thousands(routine!.dailyStepsTarget!)} al día',
+            if (week.averageSteps case final average?)
+              'Media de pasos: ${thousands(average)} al día',
           ],
           action: todayLog?.weightKg == null ? 'Anotar' : 'Corregir',
           onPressed: () => onNavigate(3),

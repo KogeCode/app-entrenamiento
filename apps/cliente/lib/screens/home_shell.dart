@@ -3,6 +3,7 @@ import 'package:entrenamiento_datos/entrenamiento_datos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../services/step_sync.dart';
 import 'dieta_page.dart';
 import 'entreno_page.dart';
 import 'hoy_page.dart';
@@ -22,6 +23,26 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _tab = 0;
+  late final AppLifecycleListener _lifecycle;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        ref.invalidate(todayProvider);
+        ref
+            .read(stepSyncProvider(widget.clientId))
+            ?.refresh(ref.read(todayProvider));
+      },
+    );
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   static const _titles = ['Hoy', 'Entreno', 'Dieta', 'Progreso'];
 
@@ -29,6 +50,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Se mantiene activo aunque la tarjeta de Hoy esté fuera de pantalla.
+    ref.watch(stepSyncProvider(widget.clientId));
     final pages = [
       HoyPage(clientId: widget.clientId, onNavigate: _goTo),
       EntrenoPage(clientId: widget.clientId),

@@ -36,11 +36,24 @@ Los clientes, con la función `inviteClient`.
 |---|---|---|---|---|
 | `routineVersions/{id}` | auto | `number`, `status` (`draft`/`published`), `content` (= `Routine.toJson()`), `createdBy/At`, `publishedBy/At`, `basedOn` | Entrenador | Entrenador; cliente solo `published` |
 | `dietVersions/{id}` | auto | Ídem con `Diet.toJson()` | Entrenador | Ídem |
-| `dailyLogs/{yyyy-MM-dd}` | fecha local | `weightKg`, `steps`, `cardioMinutes`, `vacation`, `updatedAt` | Cliente | Cliente y entrenador |
+| `dailyLogs/{yyyy-MM-dd}` | fecha local | `weightKg`, `steps`, `syncedSteps` (opcional), `cardioMinutes`, `vacation`, `updatedAt` | Cliente | Cliente y entrenador |
 | `sessions/{id}` | auto (generado en el móvil) | `routineVersionId`, `sessionId`, `date`, `startedAt`, `completedAt`, `updatedAt` | Cliente; tras crearla solo `completedAt` | Cliente y entrenador |
 | `setLogs/{id}` | `SetLog.idFor(...)` determinista, comprobado por las reglas | serie registrada (ver `SetLog`); su sesión debe existir | Cliente | Cliente y entrenador |
 | `checkIns/{yyyy-MM-dd}` | lunes de la semana | `answers`, `status`, `blockWeek`, `sleepHours`, `satisfaction`, `comments`, `photos` (≤ 4), `submittedAt`, `reviewedAt` | Cliente (hasta revisado); entrenador solo `status → reviewed` | Cliente y entrenador |
 | `feedback/{yyyy-MM-dd}` | lunes de la semana | `message`, `publishedBy`, `publishedAt` | Entrenador | Cliente y entrenador |
+
+## Pasos diarios
+
+`steps` es un total entero de 0 a 200.000. Solo se admite `syncedSteps: true`
+si hay un total válido y el cliente está activo y ha dado su consentimiento.
+Es una marca de edición, no una prueba del origen del dato. Sin ella los pasos
+se consideran manuales, también los registros de versiones antiguas.
+
+`ClientRepository.syncSteps` lee los días en una transacción y actualiza solo
+pasos, marca y hora del servidor. Omite días sin datos, de vacaciones, manuales
+o sin cambios. Al editar pasos en Progreso se elimina la marca. Al vaciar el
+campo se admite de nuevo la importación. Guardar solo peso o cardio deja los
+pasos intactos. Las medias excluyen las vacaciones y los días sin registro.
 
 ## Fotos de progreso del control semanal
 

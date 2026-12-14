@@ -138,6 +138,7 @@ Future<List<CuentaDemo>> cargarDatos(
       if (futuro(dia)) continue;
       await ref.collection('dailyLogs').doc('${fecha(dia)}').set({
         ...(log as Map<String, dynamic>),
+        if (fecha(dia) == hoy && log['steps'] != null) 'syncedSteps': true,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     }

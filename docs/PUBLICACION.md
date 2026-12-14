@@ -137,6 +137,18 @@ repítelas en un simulador con la cuenta de revisión.
 - **Palabras clave** (App Store, 100 caracteres):
   `entrenador,rutina,dieta,gimnasio,series,progreso,seguimiento,control,fitness`
 
+## Pasos opcionales antes de la beta
+
+- En Apple Developer, comprobar HealthKit en el identificador de Runner y
+  actualizar el perfil de firma. La app solo solicita leer `stepCount`.
+- En Play Console, declarar `READ_STEPS` y su uso en seguimiento de actividad.
+  El SDK de Health Connect 1.1.0 requiere Android 8 (API 26) para instalar la
+  app. Los pasos se pueden importar desde Android 9 cuando Health Connect
+  está disponible. En Android 9 a 13 puede ser necesario instalarlo.
+- Revisar la declaración de tratamiento de los totales compartidos con el
+  entrenador y las páginas de privacidad antes de usar datos reales.
+- Publicar las reglas de Firestore que admiten `syncedSteps` antes que la app.
+
 ## Privacidad en las tiendas
 
 **Google Play: Seguridad de los datos**

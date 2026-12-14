@@ -248,6 +248,24 @@ describe("planes", () => {
 describe("registros del cliente", () => {
   const log = (extra) => ({ weightKg: 84.2, steps: 9000, updatedAt: serverTimestamp(), ...extra });
 
+  test("totales sincronizados solo en la ficha propia con pasos válidos", async () => {
+    const path = "clients/client-1/dailyLogs/2026-12-08";
+    const ref = doc(db(CLIENT), path);
+    const total = { steps: 7842, syncedSteps: true, updatedAt: serverTimestamp() };
+    await assertSucceeds(setDoc(ref, total));
+    await assertSucceeds(getDoc(doc(db(COACH), path)));
+    await assertFails(setDoc(doc(db(COACH), path), total));
+    await assertFails(setDoc(doc(db(CLIENT), path.replace("client-1", "client-2")), total));
+    await assertFails(setDoc(ref, { syncedSteps: true, updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(ref, { ...total, syncedSteps: "true" }));
+    for (const steps of [-1, 200001, 12.5]) {
+      await assertFails(setDoc(ref, { ...total, steps }));
+    }
+    await env.withSecurityRulesDisabled((ctx) =>
+      updateDoc(doc(ctx.firestore(), "clients/client-1"), { consentVersion: 0 }));
+    await assertFails(setDoc(ref, total));
+  });
+
   test("peso diario válido, uno por fecha", async () => {
     await assertSucceeds(setDoc(doc(db(CLIENT), "clients/client-1/dailyLogs/2026-12-08"), log()));
     await assertSucceeds(setDoc(doc(db(CLIENT), "clients/client-1/dailyLogs/2026-12-08"), log({ weightKg: 84.0 })));

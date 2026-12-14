@@ -7,6 +7,7 @@ import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
 import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -139,6 +140,14 @@ void main() {
     (tester) async {
       final auth = _FakeAuthRepository();
       final queue = _FakeQueue();
+      const channel = MethodChannel('entrenamiento/steps');
+      final calls = <MethodCall>[];
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (
+        call,
+      ) async {
+        calls.add(call);
+        return null;
+      });
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -173,6 +182,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('La contraseña no es correcta.'), findsOneWidget);
       expect(queue.clearedClient, isNull);
+      expect(calls, isEmpty);
 
       await tester.enterText(
         find.byKey(const Key('deletePassword')),
@@ -181,6 +191,8 @@ void main() {
       await tester.tap(confirm);
       await tester.pumpAndSettle();
       expect(queue.clearedClient, clientId);
+      expect(calls.single.method, 'setEnabled');
+      expect(calls.single.arguments, {'uid': clientId, 'enabled': false});
       expect(find.text('abrir'), findsOneWidget);
       expect(find.text('Tu cuenta y tus datos se han borrado'), findsOneWidget);
     },

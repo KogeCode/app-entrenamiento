@@ -53,6 +53,34 @@ void main() {
     expect(logs.every((l) => !l.date.isAfter(lunes)), isTrue);
   });
 
+  test(
+    'las importaciones respetan correcciones y otros campos en la ficha',
+    () async {
+      final backend = await DemoBackend.crear(hoy: _hoy);
+      final repo = backend.clientRepository;
+      final uid = backend.clienteActivo.uid;
+      Future<DailyLog> log() async =>
+          (await repo.fetchAllDailyLogs(uid))
+              .singleWhere((entry) => entry.date == _hoy);
+      Future<void> sync(int steps) =>
+          repo.syncSteps(uid, {_hoy: steps}, stillActive: () => true);
+      await sync(1200);
+      await repo.saveDailyLog(
+        uid,
+        DailyLog(date: _hoy, weightKg: 80, cardioMinutes: 20),
+        editSteps: false,
+      );
+      await sync(5000);
+      expect((await log()).steps, 5000);
+      expect((await log()).weightKg, 80);
+      expect((await log()).cardioMinutes, 20);
+      await repo.saveDailyLog(uid, DailyLog(date: _hoy, steps: 7000));
+      await sync(8000);
+      expect((await log()).steps, 7000);
+      expect((await log()).syncedSteps, isFalse);
+    },
+  );
+
   test('un invitado entra eligiendo contraseña y se puede borrar', () async {
     final backend = await DemoBackend.crear(hoy: _hoy);
     final coach = backend.coachRepository;
@@ -90,6 +118,20 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Demo · App del cliente'), findsOneWidget);
     expect(find.text('Hoy'), findsWidgets);
+    expect(find.text('7.842'), findsOneWidget);
+    await tester.ensureVisible(find.text('Simular paseo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Simular paseo'));
+    await tester.pumpAndSettle();
+    expect(find.text('8.342'), findsOneWidget);
+    await tester.tap(find.text('Desconectar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Conectar con Pasos ficticios'), findsOneWidget);
+    await tester.tap(find.text('Conectar con Pasos ficticios'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Aceptar y conectar'));
+    await tester.pumpAndSettle();
+    expect(find.text('8.342'), findsOneWidget);
 
     await tester.tap(find.text('Ver panel'));
     await tester.pumpAndSettle();

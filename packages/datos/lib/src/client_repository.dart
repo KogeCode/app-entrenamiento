@@ -73,11 +73,48 @@ class ClientRepository {
 
   /// Guarda el registro del día. Con la caché de Firestore activada, la
   /// escritura queda pendiente sin conexión y se sincroniza después.
-  Future<void> saveDailyLog(String clientId, DailyLog log) =>
-      _client(clientId)
-          .collection('dailyLogs')
-          .doc(log.date.toString())
-          .set({...log.toJson(), 'updatedAt': FieldValue.serverTimestamp()});
+  Future<void> saveDailyLog(
+    String clientId,
+    DailyLog log, {
+    bool editSteps = true,
+  }) => _client(clientId).collection('dailyLogs').doc(log.date.toString()).set({
+    'weightKg': log.weightKg ?? FieldValue.delete(),
+    'cardioMinutes': log.cardioMinutes ?? FieldValue.delete(),
+    'vacation': log.vacation,
+    if (editSteps) ...{
+      'steps': log.steps ?? FieldValue.delete(),
+      'syncedSteps': FieldValue.delete(),
+    },
+    'updatedAt': FieldValue.serverTimestamp(),
+  }, SetOptions(merge: true));
+
+  /// Se vuelve a leer antes de escribir para respetar correcciones manuales
+  /// incluso si vienen de otro móvil. Sin red se reintenta al volver a la app.
+  Future<void> syncSteps(
+    String clientId,
+    Map<LocalDate, int> totals, {
+    required bool Function() stillActive,
+  }) async {
+    final logs = _client(clientId).collection('dailyLogs');
+    await _db.runTransaction<void>((tx) async {
+      final updates = <DailyLog>[];
+      for (final entry in totals.entries) {
+        if (!stillActive()) return;
+        final snap = await tx.get(logs.doc(entry.key.toString()));
+        final log = DailyLog.fromJson(snap.id, docData(snap));
+        final updated = log.importSteps(entry.value);
+        if (updated != null) updates.add(updated);
+      }
+      if (!stillActive()) return;
+      for (final log in updates) {
+        tx.set(logs.doc(log.date.toString()), {
+          'steps': log.steps,
+          'syncedSteps': true,
+          'updatedAt': FieldValue.serverTimestamp(),
+        }, SetOptions(merge: true));
+      }
+    });
+  }
 
   /// Controles desde la semana de `from`, del más reciente al más antiguo.
   /// (Firestore no recorre IDs en orden descendente: se ordena aquí.)

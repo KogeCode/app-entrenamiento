@@ -163,9 +163,14 @@ service cloud.firestore {
         allow read: if isClientSelf(clientId) || isCoachOf(clientId);
         allow create, update: if isConsentingClient(clientId)
           && isDateId(date)
-          && onlyKeys(['weightKg', 'steps', 'cardioMinutes', 'vacation', 'updatedAt'])
+          && onlyKeys(['weightKg', 'steps', 'syncedSteps', 'cardioMinutes', 'vacation', 'updatedAt'])
           && optNumber('weightKg', 25, 350)
           && optInt('steps', 0, 200000)
+          // La ausencia de marca conserva los registros manuales previos.
+          && (!('syncedSteps' in data()) || (
+            data().syncedSteps == true && 'steps' in data()
+            && clientData(clientId).status == 'active'
+          ))
           && optInt('cardioMinutes', 0, 1440)
           && (!('vacation' in data()) || data().vacation is bool)
           && stampedNow('updatedAt');

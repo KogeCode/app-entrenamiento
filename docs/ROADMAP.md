@@ -49,6 +49,12 @@ debajo cualquier decisión tomada.
 - [ ] Notificaciones (opcional): control pendiente, feedback nuevo. Aplazadas: requieren FCM, APNs y una Cloud Function programada
 - [ ] Probar cámara y galería en iPhone y Android reales (probado en navegador contra los emuladores)
 
+## Ampliación · Sincronización de pasos
+
+- [x] Conexión voluntaria con HealthKit y Health Connect, totales por día local, actualización al volver a primer plano y correcciones manuales protegidas.
+- [x] Objetivo diario en Hoy, cumplimiento semanal en Seguimiento y paseos ficticios en la demo.
+- [ ] Validar en iPhone y Android de prueba con datos sintéticos, permisos concedidos, denegados y retirados, cambio de día y vuelta tras perder la red. Desplegar las reglas actualizadas en el entorno de destino antes del piloto.
+
 ## Semana 5 · Beta (con datos ficticios)
 
 - [ ] TestFlight y prueba cerrada de Google Play

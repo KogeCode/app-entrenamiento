@@ -2,6 +2,8 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Lee tus pasos de los últimos siete días para guardar los totales diarios en tu ficha y compartir el progreso con tu entrenador.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Para hacer las fotos de progreso de tu control semanal.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
