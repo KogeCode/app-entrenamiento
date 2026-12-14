@@ -63,8 +63,18 @@ debajo cualquier decisión tomada.
 - [x] Consentimiento explícito que mencione los datos de salud y las fotos de progreso, exigido también por las reglas
 - [ ] Revisión legal del texto del consentimiento, responsable del tratamiento y documento de tratamiento de datos antes del piloto real
 - [x] Página web para borrar la cuenta sin la app (`/borrar-cuenta`) y política de privacidad (`/privacidad`), generadas del texto del consentimiento
+- [x] Una sola app para los dos papeles: con una cuenta de entrenador, la app abre su panel (lista, ficha, editores y exportación), probado a 360 px de ancho
+- [ ] Capturas de la tienda que muestren también el panel en el móvil
 
 ## Decisiones
+
+- **Una sola app y el panel web**: el entrenador usa la misma app que sus
+  clientes; al entrar con su cuenta ve su panel, con el tema del panel. Es
+  una sola ficha y una sola revisión en cada tienda. El panel sigue en la
+  web (el mismo código) para preparar planes largos en el ordenador. La
+  ficha del cliente es la misma ruta en los dos (`clientDetailRoute`). En el
+  móvil, la exportación CSV usa la hoja de compartir del sistema en lugar de
+  una descarga.
 
 - **Identificadores de app**: `com.kogecode.entrenamiento.cliente` (Android e iOS). Cambiarlos antes de la primera subida si se publica con la marca del entrenador.
 - **Correo de activación**: se usa el correo de restablecimiento de contraseña de Firebase Auth (sin servidor de correo propio). Si se quiere un correo con marca, añadir la extensión «Trigger Email» y generar el enlace en `inviteClient`.

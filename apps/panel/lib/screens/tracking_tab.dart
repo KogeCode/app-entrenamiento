@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../services/download.dart';
+import 'layout.dart';
 
 /// Descarga de un archivo de texto; se sustituye en los tests.
 final downloadFileProvider =
@@ -39,7 +40,7 @@ class TrackingTab extends ConsumerWidget {
     String label(LocalDate d) => '${d.day}/${d.month}';
 
     return ListView(
-      padding: const EdgeInsets.all(24),
+      padding: pagePadding(context),
       children: [
         Row(
           children: [
@@ -313,6 +314,10 @@ class _WeekCardState extends ConsumerState<_WeekCard> {
       CheckInState.missed => 'Control no enviado',
       CheckInState.vacation => 'Vacaciones',
     };
+    final chip = widget.beforeBlock && c == null
+        ? null
+        : Chip(label: Text(stateLabel));
+    final narrow = isNarrow(context);
     final completed = widget.sessions.where((x) => x.isCompleted).length;
     final known = {for (final f in widget.fields) f.id};
     final sessions = [...widget.sessions]
@@ -326,16 +331,21 @@ class _WeekCardState extends ConsumerState<_WeekCard> {
             'Semana del ${s.weekStart.day}/${s.weekStart.month}'
             '${widget.blockWeek == null ? '' : ' · semana ${widget.blockWeek} del bloque'}',
           ),
-          subtitle: Text(
-            '${s.averageLabel}'
-            '${s.averageSteps == null ? '' : ' · ${thousands(s.averageSteps!)} pasos/día'}'
-            ' · ${s.cardioSessions} cardio'
-            ' · ${_count(widget.sessions.length, 'entreno', 'entrenos')}'
-            '${c == null || c.photos.isEmpty ? '' : ' · ${_count(c.photos.length, 'foto', 'fotos')}'}',
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${s.averageLabel}'
+                '${s.averageSteps == null ? '' : ' · ${thousands(s.averageSteps!)} pasos/día'}'
+                ' · ${s.cardioSessions} cardio'
+                ' · ${_count(widget.sessions.length, 'entreno', 'entrenos')}'
+                '${c == null || c.photos.isEmpty ? '' : ' · ${_count(c.photos.length, 'foto', 'fotos')}'}',
+              ),
+              // En el móvil el estado va debajo para no estrechar el título.
+              if (chip != null && narrow) ...[const SizedBox(height: 6), chip],
+            ],
           ),
-          trailing: widget.beforeBlock && c == null
-              ? null
-              : Chip(label: Text(stateLabel)),
+          trailing: narrow ? null : chip,
           childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           expandedCrossAxisAlignment: CrossAxisAlignment.start,
           children: [

@@ -1,8 +1,9 @@
 # App de entrenamiento
 
-Una app para iPhone y Android para los clientes de un entrenador personal y un
-panel web privado para el entrenador. Los dos trabajan sobre los mismos planes
-y registros en Firebase.
+Una sola app para iPhone y Android: el cliente ve su rutina, su dieta y su
+seguimiento, y el entrenador, al entrar con su cuenta, su panel. El panel
+también está en la web, para trabajar desde el ordenador. Todo usa los mismos
+planes y registros en Firebase.
 
 - Plan comercial y de desarrollo: [docs/PLAN.md](docs/PLAN.md) (PDF: [docs/Plan_desarrollo_app.pdf](docs/Plan_desarrollo_app.pdf))
 - Hoja de ruta y estado: [docs/ROADMAP.md](docs/ROADMAP.md)

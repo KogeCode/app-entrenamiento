@@ -8,6 +8,7 @@ import 'diet_editor.dart';
 import 'draft_editor.dart';
 import 'draft_exit.dart';
 import 'routine_editor.dart';
+import '../layout.dart';
 
 final _routineVersions = StreamProvider.autoDispose
     .family<List<PlanVersion<Routine>>, String>(
@@ -417,7 +418,7 @@ class _PlanTabState<T> extends ConsumerState<_PlanTab<T>> {
           if (version.status == VersionStatus.draft) version,
       ];
       return ListView(
-        padding: const EdgeInsets.all(24),
+        padding: pagePadding(context),
         children: [
           SectionCard(
             title: active == null

@@ -130,3 +130,25 @@ Actualizado el 11 de diciembre de 2026.
   clase: el paquete original no arranca en compilaciones release.
 - La lista de clientes del panel se adapta ahora a pantallas de móvil.
 
+## Traspaso de Claude: una sola app (`claude/app-unica`)
+
+- `apps/cliente` es ahora la app de los dos papeles. `lib/router.dart`
+  (go_router) tiene `/`, que según la sesión muestra el acceso, la app del
+  cliente o la lista de clientes del panel, y `/clientes/:id`, la ficha del
+  panel (solo entrenadores). Las pantallas del cliente se siguen abriendo con
+  `Navigator.push`.
+- `apps/panel` se usa como paquete: `clientDetailRoute(ref)` en
+  `router.dart` lo comparten el panel web y la app. El tema cambia al del
+  panel cuando entra un entrenador, sin animación (los dos temas no se
+  pueden interpolar).
+- Exportación en el móvil: `downloadFileProvider` se sustituye por
+  `mobileFileExport` (`lib/services/export_file_io.dart`, con `share_plus`).
+- Pantalla estrecha (< 600 px): `isNarrow` y `pagePadding` en
+  `apps/panel/lib/screens/layout.dart`; las tarjetas semanales del
+  seguimiento llevan el estado debajo.
+- Prueba: `apps/demo/test/entrenador_movil_test.dart` recorre, a 360 × 740 y
+  con las fuentes reales (`fuentes_reales.dart`), el acceso del entrenador,
+  el seguimiento, la exportación y los dos editores. Un desborde hace fallar
+  la prueba.
+- Pendiente: capturas de la tienda del panel en el móvil, y la cuenta de
+  entrenador ficticia para la revisión (ver `docs/PUBLICACION.md`).

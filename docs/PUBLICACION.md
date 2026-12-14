@@ -121,7 +121,8 @@ repítelas en un simulador con la cuenta de revisión.
 - **Descripción**:
 
   > App para los clientes de un entrenador personal. Necesitas la invitación
-  > de tu entrenador para entrar.
+  > de tu entrenador para entrar. Tu entrenador también la usa: con su cuenta
+  > ve a sus clientes, prepara las rutinas y dietas y revisa los controles.
   >
   > - Consulta tu rutina con los comentarios de tu entrenador en cada
   >   ejercicio.
@@ -169,12 +170,20 @@ repítelas en un simulador con la cuenta de revisión.
 
 ## Acceso para la revisión
 
-Apple y Google necesitan entrar en la app. En el proyecto `prod`, crea
-desde el panel un cliente **ficticio** («Cuenta de revisión»), con una
-rutina y una dieta de ejemplo. Actívalo, acepta el consentimiento y anota
-unos días de registros. Da a la revisión su correo y su contraseña, y
-explica en las notas que la app solo funciona por invitación del
-entrenador. **Nunca** uses la cuenta de un cliente real.
+Apple y Google necesitan entrar en la app y ver sus dos papeles. En el
+proyecto `prod`:
+
+1. Crea un **entrenador ficticio** de revisión con
+   `firebase/tests/create-coach.mjs`. No des a la revisión la cuenta del
+   entrenador real: con ella verían a sus clientes reales.
+2. Desde ese entrenador, invita a un cliente **ficticio** («Cuenta de
+   revisión»), con una rutina y una dieta de ejemplo. Actívalo, acepta el
+   consentimiento y anota unos días de registros.
+3. Da a la revisión los dos correos y contraseñas. Explica en las notas que
+   la app solo funciona por invitación, y que la cuenta de entrenador abre
+   su panel: clientes, editores de rutina y dieta, y seguimiento.
+
+**Nunca** uses la cuenta de un cliente real.
 
 ## Comprobado en este entorno y pendiente en equipos reales
 

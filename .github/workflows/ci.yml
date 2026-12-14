@@ -36,6 +36,26 @@ jobs:
       - name: Compilar panel web
         run: cd apps/panel && flutter build web --no-web-resources-cdn --dart-define=USE_EMULATOR=true
 
+  android:
+    # Comprueba que la app (con el panel y todos sus plugins) compila para
+    # Android. Sin clave de publicación: firma con la de depuración.
+    name: Compilar Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Compilar APK
+        run: cd apps/cliente && flutter build apk --debug
+
   firebase:
     name: Reglas y funciones (emulador)
     runs-on: ubuntu-latest

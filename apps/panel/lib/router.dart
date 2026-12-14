@@ -32,17 +32,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/',
         builder: (_, _) => const ClientsPage(),
-        routes: [
-          GoRoute(
-            path: 'clientes/:id',
-            onExit: (_, _) => ref.read(sessionProvider).value == null
-                ? true
-                : ref.read(draftExitGuardProvider).mayLeave(),
-            builder: (_, state) =>
-                ClientDetailPage(clientId: state.pathParameters['id']!),
-          ),
-        ],
+        routes: [clientDetailRoute(ref)],
       ),
     ],
   );
 });
+
+/// Ficha del cliente (`clientes/:id`, debajo de `/`). La comparten el panel
+/// web y la app móvil, donde el entrenador entra con su cuenta. Al salir con
+/// un borrador sin guardar se pide confirmación, salvo si se cerró la sesión.
+GoRoute clientDetailRoute(Ref ref) => GoRoute(
+  path: 'clientes/:id',
+  onExit: (_, _) => ref.read(sessionProvider).value == null
+      ? true
+      : ref.read(draftExitGuardProvider).mayLeave(),
+  builder: (_, state) =>
+      ClientDetailPage(clientId: state.pathParameters['id']!),
+);

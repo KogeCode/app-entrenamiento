@@ -1,4 +1,4 @@
-/// Nombre comercial de la app del cliente.
+/// Nombre comercial de la app (la misma para clientes y entrenador).
 ///
 /// Provisional. Si cambia, cámbialo también en
 /// `apps/cliente/android/app/src/main/AndroidManifest.xml` (`android:label`),

@@ -1,5 +1,5 @@
 name: entrenamiento_cliente
-description: "App del cliente para iOS y Android."
+description: "App para iOS y Android: la del cliente y, con una cuenta de entrenador, su panel."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -14,6 +14,9 @@ dependencies:
     path: ../../packages/ui
   entrenamiento_datos:
     path: ../../packages/datos
+  # El entrenador que entra en la app ve su panel (las mismas pantallas que la web).
+  entrenamiento_panel:
+    path: ../panel
   firebase_core: ^5.2.0
   flutter:
     sdk: flutter
@@ -21,8 +24,10 @@ dependencies:
     sdk: flutter
   flutter_riverpod: ^3.5.0
   material_ui: ^1.1.0
+  go_router: ^18.2.0
   image_picker: ^1.2.4
   path_provider: ^2.1.6
+  share_plus: ^13.3.1
 dev_dependencies:
   flutter_test:
     sdk: flutter

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'draft_exit.dart';
 import 'page_unload.dart';
 import 'plan_fields.dart';
+import '../layout.dart';
 
 /// Edición de un borrador de rutina o dieta.
 class DraftEditor<T> extends StatefulWidget {
@@ -309,7 +310,7 @@ class _DraftEditorState<T> extends State<DraftEditor<T>> {
             child: AbsorbPointer(
               absorbing: _busy,
               child: SingleChildScrollView(
-                padding: const EdgeInsets.all(24),
+                padding: pagePadding(context),
                 child: Center(
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 1000),

@@ -199,7 +199,8 @@ class InicioDemo extends StatelessWidget {
           titulo: 'Panel del entrenador',
           texto:
               'Clientes, rutinas y dietas, seguimiento semanal, fotos y '
-              'exportación.',
+              'exportación. En el ordenador o, con su cuenta, en la misma '
+              'app del móvil.',
           alPulsar: () => alElegir(Vista.entrenador),
         ),
         const SizedBox(height: 28),

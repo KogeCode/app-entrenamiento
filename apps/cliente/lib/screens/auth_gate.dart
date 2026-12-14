@@ -1,5 +1,6 @@
 import 'package:entrenamiento_core/entrenamiento_core.dart';
 import 'package:entrenamiento_datos/entrenamiento_datos.dart';
+import 'package:entrenamiento_panel/screens/clients_page.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -9,8 +10,8 @@ import 'consent_page.dart';
 import 'home_shell.dart';
 import 'login_page.dart';
 
-/// Decide qué ver según la sesión: inicio de sesión, la app o un aviso si la
-/// cuenta no es de cliente.
+/// Decide qué ver según la sesión: inicio de sesión, la app del cliente, el
+/// panel del entrenador o un aviso si la cuenta aún no tiene acceso.
 class AuthGate extends ConsumerWidget {
   const AuthGate({super.key});
 
@@ -23,11 +24,11 @@ class AuthGate extends ConsumerWidget {
           MessageScreen(message: 'No se ha podido comprobar la sesión.\n$e'),
       data: (s) {
         if (s == null) return const LoginPage();
+        if (s.isCoach) return const ClientsPage();
         if (!s.isClient) {
           return MessageScreen(
-            message: s.isCoach
-                ? 'Esta es la app de clientes. Usa el panel del entrenador en el ordenador.'
-                : 'Tu cuenta todavía no tiene acceso. Habla con tu entrenador.',
+            message:
+                'Tu cuenta todavía no tiene acceso. Habla con tu entrenador.',
             action: TextButton(
               onPressed: () => ref.read(authRepositoryProvider).signOut(),
               child: const Text('Cerrar sesión'),

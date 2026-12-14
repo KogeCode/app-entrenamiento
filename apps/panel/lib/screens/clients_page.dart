@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'layout.dart';
+
 /// Lista de clientes: buscar, invitar, reenviar activación y dar de baja.
 class ClientsPage extends ConsumerStatefulWidget {
   const ClientsPage({super.key});
@@ -30,7 +32,7 @@ class _ClientsPageState extends ConsumerState<ClientsPage> {
         ),
       );
     }
-    final narrow = MediaQuery.sizeOf(context).width < 600;
+    final narrow = isNarrow(context);
     void signOut() => ref.read(authRepositoryProvider).signOut();
     return Scaffold(
       appBar: AppBar(
@@ -160,7 +162,7 @@ class _ClientRow extends ConsumerWidget {
         : 'Pauta: ${shortDate(lastPlan.toLocal())}';
     final missed =
         client.status == ClientStatus.active && state == CheckInState.missed;
-    if (MediaQuery.sizeOf(context).width < 600) {
+    if (isNarrow(context)) {
       // En el móvil, los avisos van debajo del nombre.
       return ListTile(
         onTap: () => context.go('/clientes/${client.id}'),

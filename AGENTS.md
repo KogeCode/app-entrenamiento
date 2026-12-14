@@ -1,7 +1,8 @@
 # Instrucciones para agentes (Codex, Claude Code…)
 
 Proyecto: app de entrenamiento para un entrenador personal y sus clientes.
-App del cliente en Flutter (iOS/Android), panel del entrenador en Flutter Web,
+Una app en Flutter (iOS/Android) para el cliente y, con una cuenta de
+entrenador, para el panel; el panel también se publica en Flutter Web.
 Firebase (Auth, Firestore, Cloud Functions) como backend.
 
 Lee antes de cambiar nada:
@@ -16,8 +17,9 @@ Lee antes de cambiar nada:
 packages/core    Dart puro: modelos y lógica de dominio (sin Flutter ni Firebase)
 packages/datos   Repositorios de Firebase y providers de Riverpod
 packages/ui      Tema, formatos en español y widgets comunes
-apps/cliente     App móvil del cliente (android, ios)
-apps/panel       Panel web del entrenador (go_router)
+apps/cliente     La app móvil (android, ios): la del cliente y, con cuenta de entrenador, el panel
+apps/panel       Panel del entrenador (go_router): web y, como paquete, dentro de la app
+apps/demo        Demostración web sin Firebase, con datos ficticios
 firebase/        Reglas, índices, Cloud Functions (TypeScript) y tests en el emulador
 seed/            Datos FICTICIOS para pruebas y emuladores
 docs/            Plan, hoja de ruta y modelo de datos
