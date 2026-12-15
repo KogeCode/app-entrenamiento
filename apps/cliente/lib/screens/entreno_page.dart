@@ -4,6 +4,9 @@ import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../personal/menu_personal.dart';
+import '../personal/modo_personal.dart';
+
 import 'workout_page.dart';
 
 /// Pauta de la rutina con acceso para empezar o retomar la sesión.
@@ -15,15 +18,18 @@ class EntrenoPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final today = ref.watch(todayProvider);
+    final personal = ref.watch(modoPersonalProvider);
     return AsyncView(
       value: ref.watch(activeRoutineProvider(clientId)),
-      builder: (version) => RoutineView(
-        routine: version?.content,
-        today: today,
-        header: version == null || version.content.sessions.isEmpty
-            ? null
-            : WorkoutLauncher(clientId: clientId, version: version),
-      ),
+      builder: (version) => version == null && personal
+          ? const SinPlanPersonal(que: 'rutina')
+          : RoutineView(
+              routine: version?.content,
+              today: today,
+              header: version == null || version.content.sessions.isEmpty
+                  ? null
+                  : WorkoutLauncher(clientId: clientId, version: version),
+            ),
     );
   }
 }

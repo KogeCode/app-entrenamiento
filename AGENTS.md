@@ -28,7 +28,8 @@ Es un *pub workspace*: `flutter pub get` en la raíz resuelve todo.
 ## Reglas de trabajo
 
 1. **Nunca datos reales**. Ni en `seed/`, ni en tests, ni en capturas. Los
-   documentos de partida del cliente no se suben al repositorio.
+   documentos de partida del cliente no se suben al repositorio, ni los
+   planes del modo personal hechos a partir de sus PDF (`*.plan.json`).
 2. **La lógica va en `packages/core`** con su test; los widgets solo pintan.
 3. **Permisos en servidor**. Cualquier cambio de colecciones o campos exige
    actualizar `firebase/firestore.rules`, sus tests y `docs/DATA_MODEL.md`.

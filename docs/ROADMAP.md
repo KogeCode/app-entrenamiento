@@ -64,7 +64,21 @@ debajo cualquier decisión tomada.
 - [ ] Revisión legal del texto del consentimiento, responsable del tratamiento y documento de tratamiento de datos antes del piloto real
 - [x] Página web para borrar la cuenta sin la app (`/borrar-cuenta`) y política de privacidad (`/privacidad`), generadas del texto del consentimiento
 
+## Modo personal
+
+- [x] App para una sola persona sin servidor (`main_personal.dart`): Hoy, Entreno y Dieta, datos en el móvil, plan importado de un archivo y copia de seguridad (ver [MODO_PERSONAL](MODO_PERSONAL.md))
+- [x] Herramienta para validar y resumir un plan antes de importarlo (`apps/cliente/tool/validar_plan.dart`)
+- [ ] Primera subida a TestFlight con `iphone-personal.yml` (requiere la configuración de App Store Connect)
+- [ ] Primer plan real a partir de los PDF (fuera del repositorio)
+
 ## Decisiones
+
+- **Modo personal**: mismas pantallas, otro repositorio. `RepositorioLocal`
+  sustituye a Firestore sobre un único JSON en el móvil, con la misma forma
+  que los documentos de Firestore. Sin cuentas ni consentimiento: los datos
+  no salen del móvil. El plan se importa como versiones nuevas, y las
+  anteriores se conservan para las sesiones registradas. Los planes y PDF
+  reales nunca van al repositorio.
 
 - **Identificadores de app**: `com.kogecode.entrenamiento.cliente` (Android e iOS). Cambiarlos antes de la primera subida si se publica con la marca del entrenador.
 - **Correo de activación**: se usa el correo de restablecimiento de contraseña de Firebase Auth (sin servidor de correo propio). Si se quiere un correo con marca, añadir la extensión «Trigger Email» y generar el enlace en `inviteClient`.
