@@ -1,0 +1,84 @@
+# Compila la app en modo personal (lib/main_personal.dart) y la sube a
+# TestFlight. Se lanza a mano (Actions → «iPhone personal» → Run workflow).
+# Configuración, una sola vez: docs/MODO_PERSONAL.md. Secretos del
+# repositorio que necesita:
+#   APPLE_TEAM_ID       ID del equipo de la cuenta de desarrollador
+#   ASC_KEY_ID          ID de la clave de la API de App Store Connect
+#   ASC_ISSUER_ID       ID del emisor de esa clave
+#   ASC_KEY_P8          contenido del archivo AuthKey_XXXX.p8
+# La firma la gestiona Xcode con esa clave (certificado y perfil en la nube),
+# sin certificados en el repositorio.
+name: iPhone personal (TestFlight)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  testflight:
+    name: Compilar y subir a TestFlight
+    runs-on: macos-15
+    env:
+      TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.3
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Tests de la app
+        run: cd apps/cliente && flutter test
+      - name: Clave de App Store Connect
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/asc"
+          printf '%s\n' "$ASC_KEY_P8" > "$RUNNER_TEMP/asc/AuthKey.p8"
+      - name: Compilar Flutter en modo personal
+        # Deja FLUTTER_TARGET y el número de compilación en Generated.xcconfig
+        # para el archivado de Xcode.
+        run: >
+          cd apps/cliente &&
+          flutter build ios --release --no-codesign
+          -t lib/main_personal.dart
+          --build-number ${{ github.run_number }}
+      - name: Archivar y firmar
+        run: >
+          cd apps/cliente/ios &&
+          xcodebuild archive
+          -workspace Runner.xcworkspace -scheme Runner -configuration Release
+          -destination 'generic/platform=iOS'
+          -archivePath "$RUNNER_TEMP/Runner.xcarchive"
+          -allowProvisioningUpdates
+          -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8"
+          -authenticationKeyID "$ASC_KEY_ID"
+          -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+          DEVELOPMENT_TEAM="$TEAM_ID" CODE_SIGN_STYLE=Automatic
+      - name: Subir a TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/exportar.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>teamID</key><string>$TEAM_ID</string>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/Runner.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/exportar.plist" \
+            -exportPath "$RUNNER_TEMP/exportado" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/asc/AuthKey.p8" \
+            -authenticationKeyID "$ASC_KEY_ID" \
+            -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: Borrar la clave
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/asc"

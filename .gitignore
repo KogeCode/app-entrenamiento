@@ -21,6 +21,7 @@ ui-debug.log*
 *.keystore
 *.jks
 key.properties
+AuthKey*.p8
 service-account*.json
 GoogleService-Info.plist
 google-services.json
@@ -28,6 +29,11 @@ google-services.json
 # Documentos de partida con datos reales: nunca al repositorio
 docs/originales/
 *.originales.pdf
+
+# Modo personal: tus PDF, tus planes y tus copias de seguridad tampoco
+planes/
+*.plan.json
+entrenamiento-copia-*.json
 
 # Generado por docs/build_plan_pdf.py
 docs/plan.html

@@ -4,6 +4,7 @@ import 'package:entrenamiento_ui/entrenamiento_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../personal/modo_personal.dart';
 import 'check_in_page.dart';
 import 'journal_art.dart';
 import 'workout_page.dart';
@@ -26,6 +27,8 @@ class HoyPage extends ConsumerWidget {
     final logs = ref.watch(recentDailyLogsProvider(clientId)).value ?? const [];
     final checkIns = ref.watch(checkInsProvider(clientId)).value ?? const [];
     final resumable = ref.watch(resumableSessionProvider(clientId));
+    // Modo personal: sin peso ni control semanal, y el plan se importa.
+    final personal = ref.watch(modoPersonalProvider);
     final theme = Theme.of(context);
 
     final session = routine?.sessionFor(today);
@@ -98,6 +101,8 @@ class HoyPage extends ConsumerWidget {
                     ? 'Cargando tu rutina…'
                     : routineValue.hasError
                     ? 'No se ha podido cargar tu rutina.'
+                    : personal
+                    ? 'Importa tu plan desde el menú de arriba.'
                     : 'Aún no tienes rutina publicada.',
                 style: theme.textTheme.bodyLarge?.copyWith(
                   color: const Color(0xFFFFF1E8),
@@ -130,7 +135,10 @@ class HoyPage extends ConsumerWidget {
           _TrainingWeek(today: today, routine: routine),
         ],
         const SizedBox(height: 22),
-        Text('Pauta y seguimiento', style: theme.textTheme.titleLarge),
+        Text(
+          personal ? 'Pauta' : 'Pauta y seguimiento',
+          style: theme.textTheme.titleLarge,
+        ),
         const SizedBox(height: 7),
         _JournalRow(
           icon: Icons.restaurant_menu_rounded,
@@ -142,59 +150,63 @@ class HoyPage extends ConsumerWidget {
               'Cargando tu dieta…'
             else if (dietValue.hasError)
               'No se ha podido cargar tu dieta.'
+            else if (personal)
+              'Importa tu plan desde el menú de arriba.'
             else
               'Aún no tienes dieta publicada.',
           ],
           action: day == null ? null : 'Ver pauta',
           onPressed: day == null ? null : () => onNavigate(2),
         ),
-        _JournalRow(
-          icon: Icons.monitor_weight_outlined,
-          title: 'Peso',
-          details: [
-            if (todayLog?.vacation == true)
-              'Hoy: vacaciones'
-            else if (todayLog?.weightKg == null)
-              'Hoy: sin anotar'
-            else
-              'Hoy: ${todayLog!.weightKg!.toStringAsFixed(1).replaceAll('.', ',')} kg',
-            'Media de la semana: ${week.averageLabel}',
-            if (routine?.dailyStepsTarget != null)
-              'Pasos: ${week.averageSteps == null ? 'sin datos' : thousands(week.averageSteps!)} de ${thousands(routine!.dailyStepsTarget!)} al día',
-          ],
-          action: todayLog?.weightKg == null ? 'Anotar' : 'Corregir',
-          onPressed: () => onNavigate(3),
-        ),
-        _JournalRow(
-          icon: Icons.fact_check_outlined,
-          title: 'Control semanal',
-          details: [
-            'Esta semana: ${_stateLabel(checkInStateFor(today.weekStart, thisWeek, today))}',
-            'Semana pasada: ${_stateLabel(lastWeekState)}',
-          ],
-          action: switch (thisWeek?.status) {
-            null => 'Hacer el control',
-            CheckInStatus.submitted => 'Corregir el control',
-            CheckInStatus.reviewed => 'Ver el control',
-          },
-          onPressed: () => openCheckIn(
-            context,
-            clientId: clientId,
-            weekStart: today.weekStart,
+        if (!personal) ...[
+          _JournalRow(
+            icon: Icons.monitor_weight_outlined,
+            title: 'Peso',
+            details: [
+              if (todayLog?.vacation == true)
+                'Hoy: vacaciones'
+              else if (todayLog?.weightKg == null)
+                'Hoy: sin anotar'
+              else
+                'Hoy: ${todayLog!.weightKg!.toStringAsFixed(1).replaceAll('.', ',')} kg',
+              'Media de la semana: ${week.averageLabel}',
+              if (routine?.dailyStepsTarget != null)
+                'Pasos: ${week.averageSteps == null ? 'sin datos' : thousands(week.averageSteps!)} de ${thousands(routine!.dailyStepsTarget!)} al día',
+            ],
+            action: todayLog?.weightKg == null ? 'Anotar' : 'Corregir',
+            onPressed: () => onNavigate(3),
           ),
-        ),
-        if (lastWeekState == CheckInState.missed)
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: TextButton(
-              onPressed: () => openCheckIn(
-                context,
-                clientId: clientId,
-                weekStart: lastWeekStart,
-              ),
-              child: const Text('Enviar el de la semana pasada'),
+          _JournalRow(
+            icon: Icons.fact_check_outlined,
+            title: 'Control semanal',
+            details: [
+              'Esta semana: ${_stateLabel(checkInStateFor(today.weekStart, thisWeek, today))}',
+              'Semana pasada: ${_stateLabel(lastWeekState)}',
+            ],
+            action: switch (thisWeek?.status) {
+              null => 'Hacer el control',
+              CheckInStatus.submitted => 'Corregir el control',
+              CheckInStatus.reviewed => 'Ver el control',
+            },
+            onPressed: () => openCheckIn(
+              context,
+              clientId: clientId,
+              weekStart: today.weekStart,
             ),
           ),
+          if (lastWeekState == CheckInState.missed)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: TextButton(
+                onPressed: () => openCheckIn(
+                  context,
+                  clientId: clientId,
+                  weekStart: lastWeekStart,
+                ),
+                child: const Text('Enviar el de la semana pasada'),
+              ),
+            ),
+        ],
         if (profile?.lastPlanPublishedAt case final published?) ...[
           const SizedBox(height: 14),
           Text(

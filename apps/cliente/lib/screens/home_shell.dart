@@ -3,6 +3,8 @@ import 'package:entrenamiento_datos/entrenamiento_datos.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../personal/menu_personal.dart';
+import '../personal/modo_personal.dart';
 import 'dieta_page.dart';
 import 'entreno_page.dart';
 import 'hoy_page.dart';
@@ -29,32 +31,37 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // El modo personal no tiene Progreso (peso y control semanal) ni cuenta.
+    final personal = ref.watch(modoPersonalProvider);
     final pages = [
       HoyPage(clientId: widget.clientId, onNavigate: _goTo),
       EntrenoPage(clientId: widget.clientId),
       DietaPage(clientId: widget.clientId),
-      ProgresoPage(clientId: widget.clientId),
+      if (!personal) ProgresoPage(clientId: widget.clientId),
     ];
     return Scaffold(
       appBar: AppBar(
         title: Text(_titles[_tab], style: journalDisplay(27)),
         actions: [
           const TrainerMark(),
-          PopupMenuButton<String>(
-            tooltip: 'Cuenta',
-            icon: const Icon(Icons.person_outline_rounded),
-            onSelected: (value) => switch (value) {
-              'privacy' => openPrivacy(context, clientId: widget.clientId),
-              _ => ref.read(authRepositoryProvider).signOut(),
-            },
-            itemBuilder: (_) => const [
-              PopupMenuItem(
-                value: 'privacy',
-                child: Text('Privacidad y datos'),
-              ),
-              PopupMenuItem(value: 'logout', child: Text('Cerrar sesión')),
-            ],
-          ),
+          if (personal)
+            const MenuPersonal()
+          else
+            PopupMenuButton<String>(
+              tooltip: 'Cuenta',
+              icon: const Icon(Icons.person_outline_rounded),
+              onSelected: (value) => switch (value) {
+                'privacy' => openPrivacy(context, clientId: widget.clientId),
+                _ => ref.read(authRepositoryProvider).signOut(),
+              },
+              itemBuilder: (_) => const [
+                PopupMenuItem(
+                  value: 'privacy',
+                  child: Text('Privacidad y datos'),
+                ),
+                PopupMenuItem(value: 'logout', child: Text('Cerrar sesión')),
+              ],
+            ),
         ],
       ),
       body: Center(
@@ -66,7 +73,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
         onDestinationSelected: _goTo,
-        destinations: const [
+        destinations: [
           NavigationDestination(
             icon: Icon(Icons.calendar_today_outlined),
             selectedIcon: Icon(Icons.calendar_today),
@@ -82,10 +89,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
             selectedIcon: Icon(Icons.restaurant_menu),
             label: 'Dieta',
           ),
-          NavigationDestination(
-            icon: Icon(Icons.insights_outlined),
-            label: 'Progreso',
-          ),
+          if (!personal)
+            const NavigationDestination(
+              icon: Icon(Icons.insights_outlined),
+              label: 'Progreso',
+            ),
         ],
       ),
     );

@@ -130,3 +130,20 @@ Actualizado el 11 de diciembre de 2026.
   clase: el paquete original no arranca en compilaciones release.
 - La lista de clientes del panel se adapta ahora a pantallas de móvil.
 
+## Traspaso de Claude: modo personal (`claude/modo-personal`)
+
+- `apps/cliente/lib/main_personal.dart`: la app sin Firebase para una sola
+  persona. `personalOverrides` activa `modoPersonalProvider` y sustituye
+  `clientRepositoryProvider` por `RepositorioLocal`.
+- `apps/cliente/lib/personal/`: `AlmacenLocal` (JSON en disco con escritura
+  atómica y un stream de cambios), `RepositorioLocal`, `PlanPersonal` e
+  `importarPlan` (formato del archivo de plan y versiones), `MenuPersonal`
+  (importar, copia y restaurar con `file_selector` y `share_plus`).
+- `HomeShell`, `HoyPage`, `EntrenoPage` y `DietaPage` miran
+  `modoPersonalProvider`: sin Progreso, peso, control ni cuenta, y con un
+  botón para importar el plan si falta.
+- `.github/workflows/iphone-personal.yml`: compila con
+  `-t lib/main_personal.dart` y sube a TestFlight con firma automática y una
+  clave de App Store Connect. Sin probar.
+- Reglas: los planes reales (`*.plan.json`), las copias y los PDF están en
+  `.gitignore`. Las pruebas usan `seed/`.

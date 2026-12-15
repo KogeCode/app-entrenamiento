@@ -4,6 +4,7 @@ Una app para iPhone y Android para los clientes de un entrenador personal y un
 panel web privado para el entrenador. Los dos trabajan sobre los mismos planes
 y registros en Firebase.
 
+- Modo personal (una sola persona, sin servidor, plan importado de un archivo): [docs/MODO_PERSONAL.md](docs/MODO_PERSONAL.md)
 - Plan comercial y de desarrollo: [docs/PLAN.md](docs/PLAN.md) (PDF: [docs/Plan_desarrollo_app.pdf](docs/Plan_desarrollo_app.pdf))
 - Hoja de ruta y estado: [docs/ROADMAP.md](docs/ROADMAP.md)
 - Modelo de datos y permisos: [docs/DATA_MODEL.md](docs/DATA_MODEL.md)
